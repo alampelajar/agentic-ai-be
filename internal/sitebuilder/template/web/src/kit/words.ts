@@ -15,6 +15,12 @@ const all = {
     guestbookLoading: 'Memuat ucapan...',
     guest: 'Tamu',
     guestbookPending: 'Terima kasih. Ucapan Anda akan tampil di sini setelah dibaca oleh tuan rumah.',
+    previous: 'Foto sebelumnya',
+    next: 'Foto berikutnya',
+    photo: 'Foto',
+    openInvitation: 'Buka undangan',
+    dear: 'Kepada Yth.',
+    chat: 'Chat WhatsApp',
   },
   en: {
     days: 'days',
@@ -29,6 +35,12 @@ const all = {
     guestbookLoading: 'Loading messages...',
     guest: 'Guest',
     guestbookPending: 'Thank you. Your message will appear here once the hosts have read it.',
+    previous: 'Previous photo',
+    next: 'Next photo',
+    photo: 'Photo',
+    openInvitation: 'Open invitation',
+    dear: 'Dear',
+    chat: 'Chat on WhatsApp',
   },
 }
 
