@@ -9,7 +9,7 @@
 //
 // The container has no network. Everything used here comes from the image.
 import { cp, mkdir, rm, symlink, readdir } from 'node:fs/promises'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { existsSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { spawn } from 'node:child_process'
@@ -20,6 +20,7 @@ const OUT = join(WORK, '.output')
 const FINAL = join(SOURCE, '.output')
 const TOOLCHAIN = '/opt/site/node_modules'
 const SMOKE_PORT = 4310
+const SMOKE_DATA = '/tmp/site-smoke-data'
 
 const warnings = []
 
@@ -204,7 +205,7 @@ async function smokeTest(paths) {
   const output = []
   const child = spawn(process.execPath, [join(OUT, 'server.mjs')], {
     cwd: OUT,
-    env: { PATH: process.env.PATH, PORT: String(SMOKE_PORT), HOST: '127.0.0.1', DATA_DIR: '/tmp/site-smoke-data', NODE_ENV: 'production' },
+    env: { PATH: process.env.PATH, PORT: String(SMOKE_PORT), HOST: '127.0.0.1', DATA_DIR: SMOKE_DATA, NODE_ENV: 'production' },
   })
   child.stdout.on('data', (chunk) => output.push(String(chunk)))
   child.stderr.on('data', (chunk) => output.push(String(chunk)))
@@ -241,9 +242,17 @@ async function smokeTest(paths) {
   for (const name of guestbooks) {
     const sent = await fetch(`${base}/api/forms/${name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Build check', message: 'Build check message', private_field: 'private-value' }) }).catch(() => null)
     if (!sent || !sent.ok) fail(`POST /api/forms/${name} failed (status ${sent?.status ?? 'none'}).`)
+    // A wish appears only after the owner shows it: first it is not listed, then the
+    // check shows every message the way the builder does (guestbook.json) and reads it.
+    const hidden = await fetch(`${base}/api/forms/${name}/public`).catch(() => null)
+    const hiddenText = hidden ? await hidden.text() : ''
+    if (!hidden || !hidden.ok) fail(`GET /api/forms/${name}/public failed (status ${hidden?.status ?? 'none'}).`)
+    if (hiddenText.includes('Build check message')) fail(`GET /api/forms/${name}/public lists a message the owner has not shown.`)
+    writeFileSync(join(SMOKE_DATA, 'guestbook.json'), JSON.stringify({ shown: Array.from({ length: 200 }, (_, i) => i + 1) }))
     const list = await fetch(`${base}/api/forms/${name}/public`).catch(() => null)
     const text = list ? await list.text() : ''
-    if (!list || !list.ok || !text.includes('Build check message')) fail(`GET /api/forms/${name}/public did not list the message just sent (status ${list?.status ?? 'none'}).`)
+    if (!list || !list.ok || !text.includes('Build check message')) fail(`GET /api/forms/${name}/public did not list a message the owner showed (status ${list?.status ?? 'none'}).`)
+    writeFileSync(join(SMOKE_DATA, 'guestbook.json'), JSON.stringify({ shown: [] }))
     if (text.includes('private-value')) fail(`GET /api/forms/${name}/public shows a private field.`)
   }
   child.kill('SIGTERM')

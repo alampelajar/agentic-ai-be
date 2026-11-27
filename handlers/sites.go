@@ -1121,6 +1121,7 @@ func publishSiteVersion(site *models.Site, rawSlug string) (models.SiteRelease, 
 	if problem := slugProblem(slug, site.ID); problem != "" {
 		return models.SiteRelease{}, "", problem
 	}
+	keepGuestbookShownOnPublish(site)
 	var release models.SiteRelease
 	err := config.DB.Transaction(func(tx *gorm.DB) error {
 		var last struct{ Number int }

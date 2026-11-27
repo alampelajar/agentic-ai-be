@@ -25,7 +25,8 @@ import (
 
 // What visitors sent through a website's forms (a booking, an RSVP, a question) is
 // stored by the website itself, in the SQLite file of its data folder. The owner
-// reads it here; the file is opened read-only and never changed.
+// reads it here; the file is opened read-only and never changed. Which wishes of a
+// guest book are shown is kept beside it (site_guestbook.go).
 const (
 	siteMessagesLimit      = 200
 	siteMessageValueLimit  = 5000
@@ -46,6 +47,10 @@ type siteMessage struct {
 	At     string         `json:"at"`
 	// Test is true for a message sent to the preview, before the website was published.
 	Test bool `json:"test"`
+	// Guestbook is true for a message of a guest book form, which the owner may show on
+	// the website; Shown says whether it is shown now.
+	Guestbook bool `json:"guestbook"`
+	Shown     bool `json:"shown"`
 }
 
 func siteDatabasePath(siteID uint, kind string) string {
@@ -137,11 +142,17 @@ func GetSiteMessages(c *gin.Context) {
 	if !ok {
 		return
 	}
-	kind, test := "live", false
-	if site.PublishedReleaseID == nil {
-		kind, test = "preview", true
-	}
+	kind, test := messagesKind(site)
 	messages, err := readSiteMessages(siteDatabasePath(site.ID, kind), test)
+	if err == nil {
+		var shown map[int64]bool
+		shown, _, err = readShown(guestbookPath(site.ID, kind))
+		guestbooks := guestbookForms(site)
+		for i := range messages {
+			messages[i].Guestbook = guestbooks[messages[i].Form]
+			messages[i].Shown = messages[i].Guestbook && shown[messages[i].ID]
+		}
+	}
 	if err != nil {
 		log.Printf("[MESSAGES] site %d: %v", site.ID, err)
 		siteError(c, http.StatusInternalServerError, "messages", "Pesan belum bisa dibaca.")

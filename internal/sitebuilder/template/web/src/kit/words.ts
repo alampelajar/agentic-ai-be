@@ -14,6 +14,7 @@ const all = {
     guestbookFailed: 'Ucapan belum bisa ditampilkan.',
     guestbookLoading: 'Memuat ucapan...',
     guest: 'Tamu',
+    guestbookPending: 'Terima kasih. Ucapan Anda akan tampil di sini setelah dibaca oleh tuan rumah.',
   },
   en: {
     days: 'days',
@@ -27,6 +28,7 @@ const all = {
     guestbookFailed: 'Messages cannot be shown right now.',
     guestbookLoading: 'Loading messages...',
     guest: 'Guest',
+    guestbookPending: 'Thank you. Your message will appear here once the hosts have read it.',
   },
 }
 

@@ -151,7 +151,7 @@ Rules:
 - 1 to 5 pages. The first page is the home page. A small business usually needs 3 or 4. A one-page site is fine when the person needs little (an invitation, a single offer).
 - Each page lists 3 to 6 concrete sections in the order they appear.
 - Add a form only when it serves the goal (contact, booking, order request, RSVP). Forms store answers on the site; only the owner can read them.
-- When visitors' messages should appear on the site (wishes and prayers for a wedding, a guest book), mark that form "guestbook": true. Only the visitor's name and message are ever shown; other fields of the same form (attendance, number of guests, phone) stay private. Never plan that answers of any other form appear on the site.
+- When visitors' messages should appear on the site (wishes and prayers for a wedding, a guest book), mark that form "guestbook": true. Only the visitor's name and message are ever shown, and only after the owner chose to show that message; other fields of the same form (attendance, number of guests, phone) stay private. Never plan that answers of any other form appear on the site.
 - Plan a gallery page or a photo section only when photos were uploaded; plan a story page only when the person told the story. Otherwise leave it out or fold what there is into another page, and say in "summary" that it can be added after they upload photos or tell the story. Never plan a section that would stay empty.
 - "products" lists the products, dishes, drinks or goods the person named themselves (at most 6), with the name exactly as they wrote it. Each gets a drawn picture on the site. For a shop, a café, a restaurant or any business that sells things, every product or menu item the person named must be in "products" (a menu listed in the description counts). Leave it empty for services without a thing to show, invitations, events and portfolios, and never add a product the person did not name.
 - Use only facts the person gave. Never invent prices, awards, years in business, numbers of customers, testimonials, or claims about ingredients, materials, guarantees or certifications. Where a fact is missing, plan wording that does not need it.
@@ -250,7 +250,7 @@ STACK (fixed, nothing else exists)
 - '../router' exports: Link (props: to, className, children... use it for every link to a page of this site), navigate(path), usePath().
 - '../components/SiteForm' exports: SiteForm with props { name: string; fields: {name, label, type?: 'text'|'email'|'tel'|'textarea'|'select'|'date'|'number', required?, placeholder?, options?}[]; submitLabel?; successMessage?; className? }. Use it for every form; it stores answers on the site's server, where only the owner reads them. A form marked guestbook in the brief must have a field named exactly "name" (the visitor's name) and one named exactly "message" (the wish or message); it may have more, private fields.
 - '../kit/<Name>' are finished pieces you may use and may not change (default and named export of the same name):
-  Guestbook { form } shows the messages of a guestbook form, newest first, and updates after a message is sent: put it beside or under that form. Never write text promising that answers appear on the page unless the form is a guestbook and Guestbook is shown.
+  Guestbook { form } shows the messages of a guestbook form that the owner chose to show, newest first; after a message is sent it tells the visitor it appears once the hosts have read it: put it beside or under that form. Never write text promising that answers appear on the page unless the form is a guestbook and Guestbook is shown, and never promise they appear at once (a successMessage may thank the guest and say the wish appears after the hosts read it).
   Countdown { to: "YYYY-MM-DDTHH:MM" } days, hours and minutes to a date.
   Timeline { items: {time, title, place?, note?}[] } the plan of a day.
   AddToCalendar { title, start: "YYYY-MM-DDTHH:MM", end?, location?, details?, label? } a button that saves the event to the visitor's calendar.
@@ -436,7 +436,7 @@ The brief's "changes_asked" are the owner's own later requests, newest last. The
 
 %s
 
-Also check: no empty frame, empty picture box or gallery without photos is shown, and no text tells visitors that content will come later; a page only promises that answers appear when the form is a guestbook shown with Guestbook; an invitation or event page uses the finished pieces the look names (%s);
+Also check: no empty frame, empty picture box or gallery without photos is shown, and no text tells visitors that content will come later; a page only promises that answers appear when the form is a guestbook shown with Guestbook, and never that they appear at once; an invitation or event page uses the finished pieces the look names (%s);
 the movement fits the look's motion level ("%s": %s) and uses only the motion pieces;
 pages are built from the finished sections in '../blocks' in the brief's order, with the page's h1 in Hero, EventHero or PageIntro, and own sections only where none fits; text is specific to the business, in %s, and uses only facts from the brief; contact details are only shown when present; each page has one h1; the phone layout has no horizontal scroll and the menu works on phones; nothing references pictures from the internet.
 
