@@ -4,11 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"regexp"
 	"strings"
 	"testing"
 
-	"agentic-ai-backend/services"
 )
 
 func TestDecodeProviderContent(t *testing.T) {
@@ -105,47 +103,6 @@ func TestResponseMetadataDetectsReasoningAndRefusalWithoutExposingContent(t *tes
 	}
 }
 
-func TestProviderToolsForNamesCanonicalizesDesktopAliases(t *testing.T) {
-	tools := providerToolsForNames([]string{"list-files", "desktop.list_windows", "desktop.screenshot", "desktop.activate_window", "desktop.click"})
-	seen := map[string]bool{}
-	for _, tool := range tools {
-		seen[tool.Function.Name] = true
-		if tool.Type != "function" || tool.Function.Parameters == nil {
-			t.Fatalf("tool schema incomplete: %#v", tool)
-		}
-	}
-	for _, name := range []string{"list-files", "desktop_windows", "desktop_screenshot", "desktop_focus_window", "desktop_click"} {
-		if !seen[name] {
-			t.Fatalf("expected provider-safe tool %q, got %#v", name, seen)
-		}
-	}
-}
-
-func TestProviderToolsUseSafeNamesAndObjectSchemas(t *testing.T) {
-	safe := regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)
-	var names []string
-	for name := range services.ToolRegistry {
-		names = append(names, name)
-	}
-	for _, tool := range providerToolsForNames(names) {
-		if !safe.MatchString(tool.Function.Name) {
-			t.Fatalf("provider tool name %q is not provider-safe", tool.Function.Name)
-		}
-		params := tool.Function.Parameters
-		props, hasProps := params["properties"].(map[string]any)
-		if !hasProps {
-			t.Fatalf("tool %q schema lacks properties: %#v", tool.Function.Name, params)
-		}
-		if required, ok := params["required"].([]string); ok {
-			for _, key := range required {
-				if _, declared := props[key]; !declared {
-					t.Fatalf("tool %q requires undeclared property %q", tool.Function.Name, key)
-				}
-			}
-		}
-	}
-}
-
 func TestNormalizeNativeToolCallMapsProviderNameToCanonical(t *testing.T) {
 	call := providerToolCall{Type: "function"}
 	call.Function.Name = "desktop_status"
@@ -156,8 +113,3 @@ func TestNormalizeNativeToolCallMapsProviderNameToCanonical(t *testing.T) {
 	}
 }
 
-func TestProviderToolsForNamesRejectsUnknown(t *testing.T) {
-	if tools := providerToolsForNames([]string{"desktop.unknown"}); len(tools) != 0 {
-		t.Fatalf("unknown tool must not be exposed: %#v", tools)
-	}
-}

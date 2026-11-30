@@ -74,6 +74,9 @@ type QuestionSet struct {
 	KnownContact Contact    `json:"known_contact"`
 	LookWish     string     `json:"look_wish"`
 	Questions    []Question `json:"questions"`
+	// Forbidden is the planner's judgement that the website is one the builder never
+	// makes (TopicGambling or TopicAdult, see forbidden.go), else empty.
+	Forbidden string `json:"forbidden,omitempty"`
 }
 
 // PlainWordsRule is the language rule for every text a person reads in the builder.
@@ -85,7 +88,8 @@ func QuestionsPrompt(description, uiLanguage string) []Message {
 	system := fmt.Sprintf(`You help people with no technical knowledge plan a website. You read their description, note what it already tells you, and ask only what is still missing to decide what the website contains.
 
 Reply with one JSON object and nothing else:
-{"kind": "<one of: %s>",
+{"forbidden": "<gambling, adult or empty: see the first rule>",
+ "kind": "<one of: %s>",
  "language": "<the language the description is written in: id for Indonesian, en for English>",
  "suggested_name": "<the business, event or person name if the description gives one, else empty>",
  "understood": [{"label": "<what it is, e.g. Usaha, Tempat, Tanggal, Tema, Halaman>", "value": "<what the description says>"}],
@@ -94,6 +98,7 @@ Reply with one JSON object and nothing else:
  "questions": [{"id": "<short id>", "text": "<question>", "multiple": <true when several answers make sense>, "options": ["<2 to 5 options>"], "free": <true only for the one question answered in their own words, with no options>}]}
 
 Rules:
+- "forbidden": "gambling" when the website is for gambling or betting of any kind, or sends people to it (online slots, togel, casino, poker or card games for money, sports betting, lottery, an agent or link to such a site), even in hidden words; "adult" when it is for pornography, sexual content or paid sexual services. Leave it empty for anything else, including a website that warns against these. When it is not empty, still answer with the whole JSON object, with no questions.
 - Write labels, questions and options in %s. %s
 - "understood": 2 to 6 facts the description states (what it is, place, date, theme, what is sold, which pages). Never guess.
 - "known_contact": only details written in the description; leave the rest empty. For an event or a wedding, the place where it is held goes in "address".
@@ -273,7 +278,7 @@ FINISHED SECTIONS (import from '../blocks'; build every page from them)
 - ContactSection { title, intro?, form?: {name, fields: {name, label, type?: 'text'|'email'|'tel'|'textarea'|'select'|'date'|'number', required?, options?: string[]}[], submitLabel?, successMessage?}, whatsappLabel?, whatsappMessage? }: shows WhatsApp, phone, e-mail, address with a map link and hours by itself. CallToAction { title, text?, actions? }: WhatsApp when no actions.
 - For an invitation or event, after EventHero: Couple { title, intro?, people: {name, fullName?, about?, photo?}[] } the one or two people, about only a line the brief gives (whose child they are), photo the index of their photo in site.images only when its alt text says it shows them. EventDetails { title, intro?, events: {name, date?, time?, place?, address?, start?: "YYYY-MM-DDTHH:MM", end?}[] } one card per part of the day, with map link and calendar button. RSVP { title, intro?, form: {name, fields, submitLabel?, successMessage?}, guestbook?, messagesTitle? } the reply form; guestbook only for a form marked guestbook (fields "name" and "message"), and then the wishes show beside it, so do not add Guestbook yourself. GiftSection { title, intro?, accounts?: {bank, number, holder?}[], address? } only accounts and an address the brief gives, with a copy button.
 - For a business: Pricing { title, intro?, plans: {name, price, per?, text?, includes?: string[], highlight?, badge?, action?}[], note? } packages with prices exactly as the brief gives them (never invented; leave the section out without prices); highlight one only when the brief says most people choose it. Stats { title?, intro?, items: {value, prefix?, suffix?, label}[] } two to four numbers that count up; value written directly (value: 12) and only a number the brief states (checked). Testimonials { title, intro?, items: {text, name, role?}[] } only customers' words the brief quotes, never written by you. Team { title, intro?, people: {name, role?, text?, photo?}[] } only people the brief names.
-- Action = { label, to?: a page path, href?, whatsapp?: a message, kind?: 'primary'|'secondary' }.
+- Action = { label, to?: a page path, href?, whatsapp?: the message already typed for the visitor, in words (never the phone number: the number comes from site.contact by itself), kind?: 'primary'|'secondary' }.
 - Header { note?, callLabel? } and Footer { signOff? } belong only in Layout.
 - Only where no finished section fits (a Timeline of the day, something the owner asked for), write your own section: wrap it in Section { tone?, id?, labelledBy? } with a SectionHeading { id?, title, intro? }, so it has the same spacing and heading, and use the kit pieces and theme tokens inside.
 

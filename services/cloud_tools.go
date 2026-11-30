@@ -1,6 +1,5 @@
 package services
 
-import "strings"
 
 // Cloud Workspace tools (Phase 6). They live in the same ToolRegistry as every
 // other tool; this file only adds their definitions and the rule for which agent
@@ -19,7 +18,7 @@ const (
 	ToolWorkspacePublish      = "workspace.publish"
 )
 
-var cloudToolNames = []string{ToolWorkspaceListFiles, ToolWorkspaceReadFile, ToolWorkspaceWriteFile, ToolWorkspaceEditFile, ToolWorkspaceGetChanges, ToolWorkspaceRunTest, ToolWorkspaceBuild, ToolWorkspaceGetExecution, ToolWorkspaceInstall, ToolWorkspacePublish}
+
 
 func init() {
 	pathProperty := map[string]any{"type": "string", "description": "Path relative to the workspace root, for example src/main.go. Absolute paths and .. are refused."}
@@ -59,78 +58,12 @@ func init() {
 	define(ToolWorkspaceGetExecution, "Read the status and output of a test, build or install job. wait_seconds (at most 20) waits for it to finish.", "workspace.read", 30, map[string]any{"job_id": map[string]any{"type": "integer", "description": "The job id returned by workspace.run_test, workspace.build or workspace.install_dependencies."}, "wait_seconds": map[string]any{"type": "integer", "description": "Seconds to wait for the job to finish, 0 to 20."}}, "job_id")
 }
 
-// IsCloudTool reports whether name is one of the Cloud Workspace tools.
-func IsCloudTool(name string) bool {
-	for _, known := range cloudToolNames {
-		if known == name {
-			return true
-		}
-	}
-	return false
-}
 
-// CloudToolNeedsApproval is true for tools that change files or run commands.
-func CloudToolNeedsApproval(name string) bool {
-	switch name {
-	case ToolWorkspaceWriteFile, ToolWorkspaceEditFile, ToolWorkspaceRunTest, ToolWorkspaceBuild, ToolWorkspaceInstall, ToolWorkspacePublish:
-		return true
-	}
-	return false
-}
 
-// CloudToolsForAgent is the set of cloud tools an agent may use, decided by the
-// agent's role (its slug) and nothing the model says. Coding changes files and
-// builds; Testing builds and installs dependencies; Debugging reads and runs
-// tests; Review and Planning only read.
-// An agent whose role is not recognised gets read-only access.
-func CloudToolsForAgent(slug string) []string {
-	slug = strings.ToLower(strings.TrimSpace(slug))
-	read := []string{ToolWorkspaceListFiles, ToolWorkspaceReadFile, ToolWorkspaceGetChanges}
-	has := func(parts ...string) bool {
-		for _, part := range parts {
-			if strings.Contains(slug, part) {
-				return true
-			}
-		}
-		return false
-	}
-	switch {
-	case has("coding", "code"):
-		if has("review") {
-			return read // "code review" is a reviewer, not an author
-		}
-		return append(read, ToolWorkspaceWriteFile, ToolWorkspaceEditFile, ToolWorkspaceRunTest, ToolWorkspaceBuild, ToolWorkspaceInstall, ToolWorkspaceGetExecution, ToolWorkspacePublish)
-	case has("testing", "test"):
-		return append(read, ToolWorkspaceRunTest, ToolWorkspaceBuild, ToolWorkspaceInstall, ToolWorkspaceGetExecution)
-	case has("debug"):
-		return append(read, ToolWorkspaceRunTest, ToolWorkspaceGetExecution)
-	default: // review, planning and anything else
-		return read
-	}
-}
 
-// CloudToolsForWorkspace is CloudToolsForAgent without workspace.publish when the workspace did not
-// come from GitHub (there is nowhere to send it).
-func CloudToolsForWorkspace(slug string, fromGitHub bool) []string {
-	tools := CloudToolsForAgent(slug)
-	if fromGitHub {
-		return tools
-	}
-	kept := make([]string, 0, len(tools))
-	for _, tool := range tools {
-		if tool != ToolWorkspacePublish {
-			kept = append(kept, tool)
-		}
-	}
-	return kept
-}
 
-// CloudToolAllowedForAgent checks one tool against CloudToolsForAgent.
-func CloudToolAllowedForAgent(tool, slug string) bool {
-	for _, allowed := range CloudToolsForAgent(slug) {
-		if allowed == tool {
-			return true
-		}
-	}
-	return false
-}
+
+
+
+
+

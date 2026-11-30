@@ -138,9 +138,6 @@ func registerRoutes(router *gin.Engine) {
 		auth.POST("/deletion-appeal", otpLimit(httpguard.ByIP), handlers.SendDeletionAppeal)
 	}
 
-	// GitHub sends the browser back here; the one-time state says whose connection it is.
-	api.GET("/integrations/github/callback", otpLimit(httpguard.ByIP), handlers.GitHubCallback)
-
 	// ============================================================
 	// PROTECTED ROUTES
 	// ============================================================
@@ -155,9 +152,6 @@ func registerRoutes(router *gin.Engine) {
 	// ============================================================
 	// USER FEEDBACK
 	// ============================================================
-	protected.GET("/integrations/github", handlers.GetGitHubConnection)
-	protected.POST("/integrations/github/connect", otpLimit(httpguard.ByUserOrIP), handlers.StartGitHubConnect)
-	protected.DELETE("/integrations/github", otpLimit(httpguard.ByUserOrIP), handlers.DeleteGitHubConnection)
 	protected.POST("/me/delete/request", otpLimit(httpguard.ByUserOrIP), handlers.RequestDeleteAccountOTP)
 	protected.POST("/me/email/change/request", otpLimit(httpguard.ByUserOrIP), handlers.RequestChangeEmailOTP)
 	protected.POST("/me/email/change/resend", otpLimit(httpguard.ByUserOrIP), handlers.ResendChangeEmailOTP)
@@ -228,50 +222,6 @@ func registerRoutes(router *gin.Engine) {
 		protected.POST("/sites/:id/publish", handlers.PublishSite)
 		protected.POST("/sites/:id/unpublish", handlers.UnpublishSite)
 
-		// ========================================================
-		// TASKS
-		// ========================================================
-
-		protected.GET(
-			"/tasks",
-			handlers.GetTasks,
-		)
-
-		protected.GET(
-			"/tasks/:id",
-			handlers.GetTask,
-		)
-
-		protected.POST(
-			"/tasks",
-			handlers.CreateTask,
-		)
-
-		protected.PATCH(
-			"/tasks/:id",
-			handlers.UpdateTask,
-		)
-
-		protected.DELETE(
-			"/tasks/:id",
-			handlers.DeleteTask,
-		)
-
-		protected.GET(
-			"/tasks/:id/messages",
-			handlers.GetTaskMessages,
-		)
-
-		protected.POST(
-			"/tasks/:id/messages",
-			chatLimit,
-			handlers.AddTaskMessage,
-		)
-
-		protected.GET(
-			"/tasks/:id/attachments/:attachmentId",
-			handlers.GetTaskAttachment,
-		)
 
 	}
 
@@ -312,14 +262,9 @@ func registerRoutes(router *gin.Engine) {
 	)
 
 	// The agent features that left the person's app (routes_admin_features.go).
-	registerBackgroundFeatures(admin, importLimit, executionLimit, chatLimit)
+	registerBackgroundFeatures(admin)
 
 	{
-		admin.GET(
-			"/logs",
-			handlers.AdminGetAuditLogs,
-		)
-
 		// FEEDBACK MANAGEMENT
 		// WEBSITE BUILDER: who is building now, and every website made
 		admin.GET("/site-runs/active", handlers.AdminGetActiveSiteRuns)
@@ -346,11 +291,6 @@ func registerRoutes(router *gin.Engine) {
 		admin.GET(
 			"/users",
 			handlers.AdminGetUsers,
-		)
-
-		admin.GET(
-			"/tasks",
-			handlers.AdminGetTasks,
 		)
 
 		// GLOBAL AI MODEL CATALOG
@@ -389,6 +329,7 @@ func registerRoutes(router *gin.Engine) {
 		admin.PATCH("/users/:id/premium", handlers.AdminSetUserPremium)
 		admin.PATCH("/users/:id/credits", handlers.AdminChangeCredits)
 		admin.PATCH("/users/:id/promo", handlers.AdminSetPromo)
+		admin.PATCH("/users/:id/suspend", handlers.AdminSuspendUser)
 		admin.GET("/usage", handlers.AdminUsage)
 		admin.GET("/topups", handlers.AdminListTopUps)
 		admin.GET("/topups/:id/proof", handlers.AdminGetTopUpProof)
