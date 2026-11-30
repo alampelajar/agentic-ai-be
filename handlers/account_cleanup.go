@@ -52,63 +52,17 @@ func purgeUserAccount(tx *gorm.DB, user *models.User, audit *models.AuditLog) er
 		return err
 	}
 
-	// Remove references before deleting custom models to avoid dangling IDs.
-	if len(modelIDs) > 0 {
-		if err := tx.Model(&models.Task{}).Where("model_id IN ?", modelIDs).
-			Updates(map[string]interface{}{"model_id": nil}).Error; err != nil {
-			return err
-		}
-		if err := tx.Model(&models.TaskMessage{}).Where("model_id IN ?", modelIDs).
-			Updates(map[string]interface{}{"model_id": nil}).Error; err != nil {
-			return err
-		}
-	}
-
-	// Remove the user's tasks and associated conversation messages.
-	var taskIDs []uint
-	if err := tx.Model(&models.Task{}).Where("user_id = ?", user.ID).Pluck("id", &taskIDs).Error; err != nil {
-		return err
-	}
-	if len(taskIDs) > 0 {
-		if err := tx.Where("user_id = ?", user.ID).Delete(&models.TaskMessageAttachment{}).Error; err != nil {
-			return err
-		}
-		removeUserAttachmentFiles(user.ID)
-		if err := tx.Where("task_id IN ?", taskIDs).Delete(&models.TaskMessage{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("id IN ?", taskIDs).Delete(&models.Task{}).Error; err != nil {
-			return err
-		}
-	}
-
-	// Model combos (their members and usage log) go before the models they point at.
-	var comboIDs []uint
-	if err := tx.Model(&models.AIModelCombo{}).Where("user_id = ?", user.ID).Pluck("id", &comboIDs).Error; err != nil {
-		return err
-	}
-	if len(comboIDs) > 0 {
-		if err := tx.Where("combo_id IN ?", comboIDs).Delete(&models.AIModelComboMember{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("id IN ?", comboIDs).Delete(&models.AIModelCombo{}).Error; err != nil {
-			return err
-		}
-	}
 	if err := tx.Where("user_id = ?", user.ID).Delete(&models.AIModelCallLog{}).Error; err != nil {
 		return err
 	}
 
-	// The user's own agents, with their model and skill links.
+	// The user's own agents, with their model links.
 	var agentIDs []uint
 	if err := tx.Model(&models.Agent{}).Where("user_id = ?", user.ID).Pluck("id", &agentIDs).Error; err != nil {
 		return err
 	}
 	if len(agentIDs) > 0 {
 		if err := tx.Where("agent_id IN ?", agentIDs).Delete(&models.AgentModel{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("agent_id IN ?", agentIDs).Delete(&models.AgentSkill{}).Error; err != nil {
 			return err
 		}
 	}
@@ -129,26 +83,6 @@ func purgeUserAccount(tx *gorm.DB, user *models.User, audit *models.AuditLog) er
 	}
 	if len(agentIDs) > 0 {
 		if err := tx.Where("id IN ?", agentIDs).Delete(&models.Agent{}).Error; err != nil {
-			return err
-		}
-	}
-
-	// Skills the user wrote, and where they were assigned.
-	var skillIDs []uint
-	if err := tx.Unscoped().Model(&models.Skill{}).Where("user_id = ?", user.ID).Pluck("id", &skillIDs).Error; err != nil {
-		return err
-	}
-	if err := tx.Where("user_id = ?", user.ID).Delete(&models.AgentSkill{}).Error; err != nil {
-		return err
-	}
-	if len(skillIDs) > 0 {
-		if err := tx.Where("skill_id IN ?", skillIDs).Delete(&models.AgentSkill{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("skill_id IN ?", skillIDs).Delete(&models.SkillVersion{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Unscoped().Where("id IN ?", skillIDs).Delete(&models.Skill{}).Error; err != nil {
 			return err
 		}
 	}
@@ -201,40 +135,7 @@ func purgeUserAccount(tx *gorm.DB, user *models.User, audit *models.AuditLog) er
 	if err := tx.Where("user_id = ?", user.ID).Delete(&models.RefreshToken{}).Error; err != nil {
 		return err
 	}
-	// The GitHub connection holds an access token to the person's repositories.
-	if err := tx.Where("user_id = ?", user.ID).Delete(&models.GitHubConnection{}).Error; err != nil {
-		return err
-	}
-	if err := tx.Where("user_id = ?", user.ID).Delete(&models.GitHubOAuthState{}).Error; err != nil {
-		return err
-	}
-	if err := tx.Where("user_id = ?", user.ID).Delete(&models.GitHubPublication{}).Error; err != nil {
-		return err
-	}
-	// Design Studio was removed (WEBSITE-BUILDER.md, section 20), but its table may still
-	// hold designs made before: they are personal data, removed with the account.
-	if tx.Migrator().HasTable("design_projects") {
-		if err := tx.Exec("DELETE FROM design_projects WHERE user_id = ?", user.ID).Error; err != nil {
-			return err
-		}
-	}
-	// Persistent memories are personal data: remove them with the account.
-	if err := tx.Unscoped().Where("user_id = ?", user.ID).Delete(&models.AgentMemory{}).Error; err != nil {
-		return err
-	}
-	if err := tx.Where("user_id = ?", user.ID).Delete(&models.UserMemorySetting{}).Error; err != nil {
-		return err
-	}
-	if err := tx.Where("user_id = ?", user.ID).Delete(&models.AgentDelegation{}).Error; err != nil {
-		return err
-	}
-	if err := tx.Where("user_id = ?", user.ID).Delete(&models.ToolActivity{}).Error; err != nil {
-		return err
-	}
 	if err := tx.Where("user_id = ?", user.ID).Delete(&models.ExecutionJob{}).Error; err != nil {
-		return err
-	}
-	if err := tx.Where("user_id = ?", user.ID).Delete(&models.WorkspaceToolApproval{}).Error; err != nil {
 		return err
 	}
 	if err := tx.Unscoped().Where("user_id = ?", user.ID).Delete(&models.CloudWorkspace{}).Error; err != nil {

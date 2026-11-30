@@ -41,9 +41,6 @@ type agentResponse struct {
 	Description string                   `json:"description"`
 	Status      string                   `json:"status"`
 	IsActive    bool                     `json:"is_active"`
-	Tasks       int64                    `json:"tasks"`
-	Completed   int64                    `json:"completed"`
-	Progress    int                      `json:"progress"`
 	Models      []availableModelResponse `json:"models"`
 }
 
@@ -158,59 +155,6 @@ func getAvailableModelsForAgent(
 }
 
 // ============================================================
-// AGENT TASK STATISTICS
-// ============================================================
-//
-// Statistik task dihitung langsung dari tabel `tasks` berdasarkan:
-// - tasks.user_id  = user yang sedang login
-// - tasks.agent_id = agent yang sedang ditampilkan
-//
-// Active task = status `todo` atau `in progress`.
-// Completed task = status `done`.
-// Status `canceled` dan status lain tidak dihitung ke progress.
-// ============================================================
-
-type agentTaskStats struct {
-	ActiveTasks    int64 `gorm:"column:active_tasks"`
-	CompletedTasks int64 `gorm:"column:completed_tasks"`
-}
-
-func getAgentTaskStats(userID uint, agentID uint) (agentTaskStats, int, error) {
-	var stats agentTaskStats
-
-	err := config.DB.
-		Table("tasks").
-		Select(`
-			COUNT(*) FILTER (
-				WHERE status IN ('todo', 'in progress')
-			) AS active_tasks,
-			COUNT(*) FILTER (
-				WHERE status = 'done'
-			) AS completed_tasks
-		`).
-		Where(
-			"user_id = ? AND agent_id = ?",
-			userID,
-			agentID,
-		).
-		Scan(&stats).
-		Error
-
-	if err != nil {
-		return stats, 0, err
-	}
-
-	total := stats.ActiveTasks + stats.CompletedTasks
-	progress := 0
-
-	if total > 0 {
-		progress = int((stats.CompletedTasks * 100) / total)
-	}
-
-	return stats, progress, nil
-}
-
-// ============================================================
 // GET ALL AGENTS
 // ============================================================
 
@@ -276,23 +220,6 @@ func GetAgents(c *gin.Context) {
 			return
 		}
 
-		taskStats, progress, err :=
-			getAgentTaskStats(
-				userID,
-				agent.ID,
-			)
-
-		if err != nil {
-
-			c.Error(err)
-
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"ok":    false,
-				"error": "Gagal mengambil statistik task agent.",
-			})
-			return
-		}
-
 		result = append(
 			result,
 			agentResponse{
@@ -302,9 +229,6 @@ func GetAgents(c *gin.Context) {
 				Description: agent.Description,
 				Status:      agent.Status,
 				IsActive:    agent.IsActive,
-				Tasks:       taskStats.ActiveTasks,
-				Completed:   taskStats.CompletedTasks,
-				Progress:    progress,
 				Models:      availableModels,
 			},
 		)

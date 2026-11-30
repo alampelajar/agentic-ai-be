@@ -1,6 +1,6 @@
 # Backup and restore
 
-All user data (accounts, chats, workspaces' records, skills, memories, models, audit
+All user data (accounts, websites and their versions, credits and top-ups, models, audit
 log) is in PostgreSQL. `deploy/backup.sh` and `deploy/restore.sh` back it up and bring
 it back for the staging stack in `deploy/compose.staging.yml`.
 

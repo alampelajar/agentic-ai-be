@@ -30,7 +30,7 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := testdb.Migrate(db, &models.User{}, &models.Task{}, &models.TaskMessage{}, &models.CloudWorkspace{}, &models.ExecutionJob{}, &models.WorkspaceToolApproval{}, &models.Site{}); err != nil {
+	if err := testdb.Migrate(db, &models.User{}, &models.CloudWorkspace{}, &models.ExecutionJob{}, &models.Site{}); err != nil {
 		t.Fatal(err)
 	}
 	f := &fixture{db: db}
@@ -41,7 +41,6 @@ func newFixture(t *testing.T) *fixture {
 	f.storage, _ = cloudworkspace.NewLocalDevelopmentStorage(t.TempDir())
 	t.Cleanup(func() {
 		db.Where("user_id = ?", f.user.ID).Delete(&models.ExecutionJob{})
-		db.Where("user_id = ?", f.user.ID).Delete(&models.Task{})
 		db.Where("user_id = ?", f.user.ID).Delete(&models.Site{})
 		db.Unscoped().Where("user_id = ?", f.user.ID).Delete(&models.CloudWorkspace{})
 		db.Unscoped().Delete(&f.user)
@@ -121,12 +120,10 @@ func TestRetentionCannotBeShorterThanAWeek(t *testing.T) {
 	}
 }
 
-func TestRemoveDeletesFilesAndRowsButKeepsTheTask(t *testing.T) {
+func TestRemoveDeletesFilesAndRows(t *testing.T) {
 	f := newFixture(t)
 	workspace := f.workspace(t, "to-remove", nil, time.Now().Add(-200*24*time.Hour), models.WorkspaceStatusReady)
 	other := f.workspace(t, "to-keep", nil, time.Now(), models.WorkspaceStatusReady)
-	task := models.Task{UserID: f.user.ID, Title: "History", Status: "todo", Label: "feature", Priority: "medium", WorkspaceID: &workspace.ID}
-	f.db.Create(&task)
 	f.db.Create(&models.ExecutionJob{UserID: f.user.ID, WorkspaceID: workspace.ID, JobType: "go-test", Command: "go test ./...", Runtime: "go", Status: models.JobCompleted, TimeoutSeconds: 60})
 	dir, _ := f.storage.FilesDir(f.user.ID, workspace.StorageRef)
 	keptDir, _ := f.storage.FilesDir(f.user.ID, other.StorageRef)
@@ -145,10 +142,6 @@ func TestRemoveDeletesFilesAndRowsButKeepsTheTask(t *testing.T) {
 	f.db.Model(&models.ExecutionJob{}).Where("workspace_id = ?", workspace.ID).Count(&jobs)
 	if rows != 0 || jobs != 0 {
 		t.Errorf("rows=%d jobs=%d", rows, jobs)
-	}
-	var after models.Task
-	if err := f.db.First(&after, task.ID).Error; err != nil || after.WorkspaceID != nil || after.Title != "History" {
-		t.Errorf("task after removal = %+v, %v", after, err)
 	}
 	f.db.Unscoped().Model(&models.CloudWorkspace{}).Where("id = ?", other.ID).Count(&rows)
 	if rows != 1 {

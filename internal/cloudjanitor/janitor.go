@@ -57,20 +57,13 @@ func Inactive(db *gorm.DB, retention time.Duration, now time.Time) ([]models.Clo
 	return kept, nil
 }
 
-// Remove deletes one workspace, its files first. Tasks keep their history and lose
-// only the link; the workspace's jobs and approvals go with it.
+// Remove deletes one workspace, its files first; the workspace's jobs go with it.
 func Remove(db *gorm.DB, storage cloudworkspace.WorkspaceStorage, workspace models.CloudWorkspace) error {
 	if err := storage.Delete(workspace.UserID, workspace.StorageRef); err != nil {
 		return err
 	}
 	return db.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Model(&models.Task{}).Where("workspace_id = ? AND user_id = ?", workspace.ID, workspace.UserID).UpdateColumn("workspace_id", nil).Error; err != nil {
-			return err
-		}
 		if err := tx.Where("workspace_id = ? AND user_id = ?", workspace.ID, workspace.UserID).Delete(&models.ExecutionJob{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("workspace_id = ? AND user_id = ?", workspace.ID, workspace.UserID).Delete(&models.WorkspaceToolApproval{}).Error; err != nil {
 			return err
 		}
 		return tx.Unscoped().Where("id = ? AND user_id = ?", workspace.ID, workspace.UserID).Delete(&models.CloudWorkspace{}).Error
