@@ -22,13 +22,6 @@ import (
 // GET /api/admin/users
 // ============================================================
 
-type AgentSummary struct {
-	ID        uint   `json:"id"`
-	Name      string `json:"name"`
-	Slug      string `json:"slug"`
-	TaskCount int64  `json:"task_count"`
-}
-
 type UserResponse struct {
 	ID        uint   `json:"id"`
 	Name      string `json:"name"`
@@ -44,9 +37,8 @@ type UserResponse struct {
 	Credits   int  `json:"credits"`
 	Unlimited bool `json:"unlimited"`
 	// PromoEligible is false when the new-account promo was not given (PromoNote says why).
-	PromoEligible bool           `json:"promo_eligible"`
-	PromoNote     string         `json:"promo_note"`
-	Agents        []AgentSummary `json:"agents"`
+	PromoEligible bool   `json:"promo_eligible"`
+	PromoNote     string `json:"promo_note"`
 	// DeletionRequestedAt is set while the account waits to be removed for good, at DeletesAt.
 	DeletionRequestedAt *time.Time `json:"deletion_requested_at"`
 	DeletesAt           *time.Time `json:"deletes_at"`
@@ -59,49 +51,6 @@ type UserResponse struct {
 	SuspendReason string     `json:"suspend_reason"`
 	CreatedAt     string     `json:"created_at"`
 	UpdatedAt     string     `json:"updated_at"`
-}
-
-func getAgentsUsedByUser(userID uint) ([]AgentSummary, error) {
-	var agents []AgentSummary
-
-	err := config.DB.
-		Table("tasks AS t").
-		Select(`
-			a.id,
-			a.name,
-			a.slug,
-			COUNT(t.id) AS task_count
-		`).
-		Joins(`
-			INNER JOIN agents AS a
-				ON a.id = t.agent_id
-		`).
-		Where(
-			"t.user_id = ?",
-			userID,
-		).
-		Where(
-			"a.is_active = ?",
-			true,
-		).
-		Group(
-			"a.id, a.name, a.slug",
-		).
-		Order(
-			"a.name ASC",
-		).
-		Scan(&agents).
-		Error
-
-	if err != nil {
-		return nil, err
-	}
-
-	if agents == nil {
-		agents = make([]AgentSummary, 0)
-	}
-
-	return agents, nil
 }
 
 func AdminGetUsers(c *gin.Context) {
@@ -122,17 +71,6 @@ func AdminGetUsers(c *gin.Context) {
 	result := make([]UserResponse, 0, len(users))
 
 	for _, user := range users {
-		agents, err := getAgentsUsedByUser(user.ID)
-
-		if err != nil {
-			c.Error(err)
-
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"ok":      false,
-				"message": "Gagal mengambil data agent user",
-			})
-			return
-		}
 
 		var requested, deletes *time.Time
 		if pendingDeletion(user) {
@@ -159,7 +97,6 @@ func AdminGetUsers(c *gin.Context) {
 			Unlimited:           unlimitedEmail(user.Email),
 			PromoEligible:       user.PromoEligible,
 			PromoNote:           user.PromoNote,
-			Agents:              agents,
 			CreatedAt:           user.CreatedAt.Format("2006-01-02 15:04:05"),
 			UpdatedAt:           user.UpdatedAt.Format("2006-01-02 15:04:05"),
 		})

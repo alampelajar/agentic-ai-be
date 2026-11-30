@@ -138,18 +138,18 @@ func builderCandidates(userID uint, need sitebuilder.Need) ([]models.AIModel, er
 			found = defaults
 		}
 	}
-	overQuota := !isUnlimitedUser(userID) && systemCallsToday(userID) >= int64(comboSystemDaily())
+	overQuota := !isUnlimitedUser(userID) && systemCallsToday(userID) >= int64(systemModelDailyLimit())
 	failRates := recentFailRates(userID, 6*time.Hour)
 	byID := map[uint]models.AIModel{}
 	candidates := make([]services.RouteCandidate, 0, len(found))
 	for _, model := range found {
-		if isComboModel(model) || notChatModelError(model.ModelID) != "" || (overQuota && model.IsSystem) {
+		if notChatModelError(model.ModelID) != "" || (overQuota && model.IsSystem) {
 			continue
 		}
 		byID[model.ID] = model
 		candidates = append(candidates, services.RouteCandidate{
 			ModelDBID: model.ID, ModelID: model.ModelID, Name: model.Name, Provider: model.Provider.Name,
-			Resting: comboHealth.Resting(model.ID), FailRate: failRates[model.ID],
+			Resting: modelHealth.Resting(model.ID), FailRate: failRates[model.ID],
 		})
 	}
 	routeNeed := services.NeedCoding
@@ -238,11 +238,11 @@ func (BuilderModels) Complete(ctx context.Context, userID uint, need sitebuilder
 		if callErr != nil {
 			entry.Status, entry.ErrorClass = "failed", string(services.ClassifyProviderError(callErr))
 			if services.ClassifyProviderError(callErr) == services.ErrorRetryable {
-				comboHealth.Failure(model.ID)
+				modelHealth.Failure(model.ID)
 			}
 			failures = append(failures, model.Name+": "+services.RedactSecrets(callErr.Error()))
 		} else {
-			comboHealth.Success(model.ID)
+			modelHealth.Success(model.ID)
 		}
 		if logErr := config.DB.Create(&entry).Error; logErr != nil {
 			log.Printf("[BUILDER] could not log the model call: %v", logErr)

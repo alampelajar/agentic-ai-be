@@ -51,7 +51,7 @@ handlers/               Handler HTTP, satu file per bagian; awalan nama menunjuk
                           sites*, site_*                                          pembuat website
                           credits, topups, promo                                  kredit dan top-up
                           admin_*                                                 konsol admin
-                          provider_*, model_*, combo                              memanggil model AI
+                          provider_*, model_*                                     memanggil model AI
                           feedback, notifications, maintenance, audit_logs        lain-lain
                           request.go                                              bantuan bersama (id pengguna, :id)
 internal/
@@ -66,8 +66,7 @@ internal/
   registryproxy/        Proxy registry paket
   cloudjanitor/         Pembersih workspace lama
   testdb/               Bantuan database untuk pengujian
-models/                 Tabel database (GORM). Model fitur yang sudah dihapus tetap ada
-                        agar tabel dan datanya tidak hilang
+models/                 Tabel database (GORM), satu file per tabel atau kelompok tabel
 services/               Layanan bersama: e-mail, pemilihan model, kesehatan model, kebijakan sandi
 utils/                  JWT dan enkripsi kunci provider
 deploy/                 Docker, Caddy, compose staging, backup, image website (site-image)
