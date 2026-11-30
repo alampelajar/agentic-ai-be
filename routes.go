@@ -204,6 +204,7 @@ func registerRoutes(router *gin.Engine) {
 		protected.GET("/sites/slug-available", handlers.SiteSlugAvailable)
 		protected.GET("/sites/:id", handlers.GetSite)
 		protected.GET("/sites/:id/messages", handlers.GetSiteMessages)
+		protected.PUT("/sites/:id/messages/:messageId/shown", handlers.SetSiteMessageShown)
 		protected.PATCH("/sites/:id", handlers.UpdateSite)
 		protected.DELETE("/sites/:id", handlers.DeleteSite)
 		protected.POST("/sites/:id/questions", chatLimit, handlers.SiteQuestions)
@@ -220,7 +221,6 @@ func registerRoutes(router *gin.Engine) {
 		protected.GET("/sites/:id/preview", handlers.SitePreview)
 		protected.POST("/sites/:id/publish", handlers.PublishSite)
 		protected.POST("/sites/:id/unpublish", handlers.UnpublishSite)
-
 
 	}
 

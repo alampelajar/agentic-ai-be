@@ -14,8 +14,8 @@ import (
 
 func TestImagesEndpoint(t *testing.T) {
 	for base, want := range map[string]string{
-		"https://openrouter.ai/api/v1":                   "https://openrouter.ai/api/v1/images",
-		"https://openrouter.ai/api/v1/":                  "https://openrouter.ai/api/v1/images",
+		"https://openrouter.ai/api/v1":                  "https://openrouter.ai/api/v1/images",
+		"https://openrouter.ai/api/v1/":                 "https://openrouter.ai/api/v1/images",
 		"https://openrouter.ai/api/v1/chat/completions": "https://openrouter.ai/api/v1/images",
 	} {
 		if got := imagesEndpoint(base); got != want {

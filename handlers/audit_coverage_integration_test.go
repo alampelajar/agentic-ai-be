@@ -3,8 +3,8 @@ package handlers
 import (
 	"bytes"
 	"log"
-	"os"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -96,7 +96,9 @@ func TestReusedRefreshTokenIsAudited(t *testing.T) {
 	f := newGuardFixture(t)
 	f.router.POST("/refresh", Refresh)
 	id := strconv.Itoa(int(f.user.ID))
-	t.Cleanup(func() { config.DB.Where("entity_id = ? AND action = ?", id, "security.refresh_token_reused").Delete(&models.AuditLog{}) })
+	t.Cleanup(func() {
+		config.DB.Where("entity_id = ? AND action = ?", id, "security.refresh_token_reused").Delete(&models.AuditLog{})
+	})
 	cookie := cookieNamed(f.post("/login", f.user.Email, "correct horse", "10.2.0.9"), "refresh_token")
 	if cookie == nil {
 		t.Fatal("login set no refresh cookie")

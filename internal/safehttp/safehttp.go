@@ -16,8 +16,6 @@ import (
 	"net/http"
 	"syscall"
 	"time"
-
-	"agentic-ai-backend/internal/cloudworkspace"
 )
 
 // ErrBlocked is wrapped by every error caused by the guard.
@@ -39,7 +37,7 @@ func NewClient(timeout time.Duration, allowPrivate bool) *http.Client {
 			if err != nil {
 				return err
 			}
-			if cloudworkspace.BlockedIP(net.ParseIP(host)) {
+			if BlockedIP(net.ParseIP(host)) {
 				return fmt.Errorf("%w: %s", ErrBlocked, host)
 			}
 			return nil

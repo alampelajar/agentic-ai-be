@@ -150,7 +150,6 @@ func GoogleLogin(c *gin.Context) {
 		avatar = strings.TrimSpace(value)
 	}
 
-
 	// ==========================================
 	// CARI USER DI POSTGRESQL
 	// ==========================================

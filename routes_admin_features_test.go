@@ -9,8 +9,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func noLimit(c *gin.Context) { c.Next() }
-
 // The agent features left the person's app (WEBSITE-BUILDER.md, section 20): none of
 // them may be registered on the signed-in user's group in routes.go again.
 func TestBackgroundFeaturesAreNotOpenToUsers(t *testing.T) {

@@ -59,7 +59,7 @@ func TestSitesOwnershipAndFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	UseCloudWorkspaceStorage(storage, cloudworkspace.DefaultLimits(), nil)
+	UseCloudWorkspaceStorage(storage, cloudworkspace.DefaultLimits())
 	t.Setenv("SITE_DATA_ROOT", t.TempDir())
 	t.Setenv("CLOUD_EXECUTION_ENABLED", "true")
 	t.Setenv("SITE_PREVIEW_SECRET", strings.Repeat("p", 40))

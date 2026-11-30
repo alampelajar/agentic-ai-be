@@ -31,19 +31,6 @@ func installed(t *testing.T, files string) {
 	}
 }
 
-func TestGeneratedPathsAreRecognisedByNameNotBySubstring(t *testing.T) {
-	for _, path := range []string{"node_modules", "node_modules/x/y.js", "web/node_modules/react", ".pydeps/six.py", "a/b/.pydeps"} {
-		if !IsGeneratedPath(path) {
-			t.Errorf("%q should be a generated path", path)
-		}
-	}
-	for _, path := range []string{"", "src/main.go", "node_modules_notes.txt", "my_node_modules/x", "pydeps/x", ".pydeps2/x", "vendor/x", "src/node-modules/x"} {
-		if IsGeneratedPath(path) {
-			t.Errorf("%q must not be a generated path", path)
-		}
-	}
-}
-
 func TestRemoveGeneratedDeletesOnlyDependencyFolders(t *testing.T) {
 	_, files, _ := newWorkspace(t)
 	installed(t, files)

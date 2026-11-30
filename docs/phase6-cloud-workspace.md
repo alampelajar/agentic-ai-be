@@ -1,5 +1,11 @@
 # Phase 6: Cloud Workspace and Execution
 
+> **History.** This is the Phase 6 design record. On 2026-11-30 the workspace routes, the
+> GitHub import, the Local Agent Runner, the Desktop Runtime and the agent tools were removed.
+> What is still used is the workspace storage (`internal/cloudworkspace`), the job queue and
+> the execution worker with its Docker sandbox (`internal/cloudexec`), which build and check
+> the websites of the Website Builder.
+
 ## 1. Audit (Stage A)
 
 What exists today:
@@ -17,7 +23,7 @@ What exists today:
 
 Since Phase 6 the Local Agent Runner is **optional**. Workspaces, file editing, tests and builds
 need only the browser and the server. The runner stays for desktop control and is managed under
-Settings -> Integrations -> Desktop Runtime (see `local-agent-runner.md`).
+Settings -> Integrations -> Desktop Runtime (both removed on 2026-11-30).
 
 ## 2. Architecture
 

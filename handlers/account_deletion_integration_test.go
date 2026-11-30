@@ -293,20 +293,6 @@ func assertAccountGone(t *testing.T, db *gorm.DB, userID uint) {
 	}
 }
 
-// passWaitingTime acts as if the 30 days after deleting an account had passed, and runs
-// the removal, for tests that check what a deleted account leaves behind.
-func passWaitingTime(t *testing.T, userID uint) {
-	t.Helper()
-	config.DB.Unscoped().Model(&models.User{}).Where("id = ? AND deleted_at IS NOT NULL", userID).
-		Update("deleted_at", time.Now().Add(-accountDeletionGrace-time.Hour))
-	PurgeExpiredAccounts(time.Now())
-	var left int64
-	config.DB.Unscoped().Model(&models.User{}).Where("id = ?", userID).Count(&left)
-	if left != 0 {
-		t.Fatalf("account %d was not removed after its waiting time", userID)
-	}
-}
-
 func TestDeletesAtIsThirtyDaysLater(t *testing.T) {
 	if deletesAt(models.User{DeletedAt: gorm.DeletedAt{Time: time.Unix(0, 0), Valid: true}}) != time.Unix(0, 0).Add(accountDeletionGrace) {
 		t.Error("deletesAt must be thirty days after the request")

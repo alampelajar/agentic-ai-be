@@ -15,17 +15,8 @@ import (
 	"agentic-ai-backend/internal/jobspec"
 )
 
-var (
-	ErrInvalidPath = errors.New("path must be relative and stay inside the workspace")
-	ErrSecretFile  = errors.New("this file may hold secrets and is not available through the workspace")
-	ErrNotFound    = errors.New("file not found")
-	ErrIsDirectory = errors.New("path is a directory")
-	ErrTooLarge    = errors.New("file is too large")
-	ErrBinary      = errors.New("binary files cannot be shown as text")
-	ErrQuota       = errors.New("storage quota exceeded")
-	// ErrGeneratedPath is returned for anything inside a dependency folder.
-	ErrGeneratedPath = errors.New("this folder holds installed dependencies; it is created by the install step and is not available through the workspace")
-)
+// ErrInvalidPath is returned for a path outside the workspace, absolute, or through a link.
+var ErrInvalidPath = errors.New("path must be relative and stay inside the workspace")
 
 // CleanRelative turns a client path into a slash-separated path relative to the
 // workspace root, or refuses it. "" and "." mean the root.
@@ -63,16 +54,6 @@ func CleanRelative(raw string) (string, error) {
 // the build job and replaced on every build.
 func IsGeneratedDir(name string) bool {
 	return name == "node_modules" || name == jobspec.DependencyDir || name == ".output"
-}
-
-// IsGeneratedPath is true when any part of a relative path is a generated folder.
-func IsGeneratedPath(rel string) bool {
-	for _, part := range strings.Split(rel, "/") {
-		if IsGeneratedDir(part) {
-			return true
-		}
-	}
-	return false
 }
 
 // GeneratedUsage adds up the files in every generated folder under filesDir.

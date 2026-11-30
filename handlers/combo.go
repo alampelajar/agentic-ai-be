@@ -31,9 +31,7 @@ func comboSystemDaily() int { return envInt("COMBO_SYSTEM_DAILY_LIMIT", 300) }
 
 // The state a combo needs between requests lives in memory (see services.ComboHealth).
 var (
-	comboHealth     = services.NewComboHealth()
-	comboRoundRobin = services.NewRoundRobin()
-	comboSticky     = services.NewStickyChoices()
+	comboHealth = services.NewComboHealth()
 )
 
 func isComboModel(model models.AIModel) bool {

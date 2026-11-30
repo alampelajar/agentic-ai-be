@@ -24,7 +24,7 @@ type CommandSpec struct {
 	// order; the job stops at the first one that fails. Only dependency
 	// installation uses it (go mod tidy resolves go.sum, go mod vendor copies the
 	// sources the network-less test jobs build from).
-	Then  [][]string
+	Then    [][]string
 	Label   string // what the console shows, e.g. "go test ./..."
 	Default time.Duration
 	// Install marks a dependency installation. It is the only kind of job that gets
@@ -60,9 +60,6 @@ func (i Images) Approved(image string) bool {
 // SiteBuildJob builds and checks a Website Builder site. Only the agent worker
 // queues it; it is not in JobTypes, so a person cannot request it directly.
 const SiteBuildJob = "site-build"
-
-// IsInternal reports a job type that only the server itself may queue.
-func IsInternal(jobType string) bool { return jobType == SiteBuildJob }
 
 var jobTypes = []string{"go-test", "go-build", "npm-test", "npm-build", "npm-lint", "python-test", "go-deps", "npm-install", "pip-install"}
 

@@ -14,22 +14,18 @@ import (
 // queues jobs; it never runs project code (see docs/phase6-cloud-workspace.md).
 
 var (
-	cloudMu         sync.Mutex
-	cloudStorage    cloudworkspace.WorkspaceStorage
-	cloudLimits     = cloudworkspace.DefaultLimits()
-	cloudDownloader = cloudworkspace.NewGitHubDownloader()
+	cloudMu      sync.Mutex
+	cloudStorage cloudworkspace.WorkspaceStorage
+	cloudLimits  = cloudworkspace.DefaultLimits()
 )
 
-// UseCloudWorkspaceStorage replaces the storage, limits and downloader. Tests call
+// UseCloudWorkspaceStorage replaces the storage and limits. Tests call
 // it; handlers fall back to CLOUD_WORKSPACE_ROOT otherwise. Every website keeps its
 // files in a workspace of this storage.
-func UseCloudWorkspaceStorage(storage cloudworkspace.WorkspaceStorage, limits cloudworkspace.Limits, downloader *cloudworkspace.GitHubDownloader) {
+func UseCloudWorkspaceStorage(storage cloudworkspace.WorkspaceStorage, limits cloudworkspace.Limits) {
 	cloudMu.Lock()
 	defer cloudMu.Unlock()
 	cloudStorage, cloudLimits = storage, limits
-	if downloader != nil {
-		cloudDownloader = downloader
-	}
 }
 
 func workspaceStorage() (cloudworkspace.WorkspaceStorage, cloudworkspace.Limits, error) {

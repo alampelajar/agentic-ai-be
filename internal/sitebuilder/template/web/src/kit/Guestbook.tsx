@@ -9,10 +9,11 @@ type GuestbookProps = {
   className?: string
 }
 
-/** The messages visitors left in a guest book form, newest first. Updates when a message is sent. */
+/** The messages visitors left in a guest book form that the owner chose to show, newest first. After a message is sent it says the message appears once the owner has read it. */
 export function Guestbook({ form, className }: GuestbookProps) {
   const [entries, setEntries] = useState<Entry[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [pending, setPending] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -29,7 +30,9 @@ export function Guestbook({ form, className }: GuestbookProps) {
         })
     load()
     const sent = (event: Event) => {
-      if ((event as CustomEvent<string>).detail === form) load()
+      if ((event as CustomEvent<string>).detail !== form) return
+      setPending(true)
+      load()
     }
     window.addEventListener('site-form-sent', sent)
     return () => {
@@ -38,18 +41,26 @@ export function Guestbook({ form, className }: GuestbookProps) {
     }
   }, [form])
 
+  const note = pending ? (
+    <p className='mb-4 text-sm text-muted' role='status'>
+      {words.guestbookPending}
+    </p>
+  ) : null
   if (failed) return <p className='text-sm text-muted'>{words.guestbookFailed}</p>
   if (entries === null) return <p className='text-sm text-muted'>{words.guestbookLoading}</p>
-  if (entries.length === 0) return <p className='text-sm text-muted'>{words.guestbookEmpty}</p>
+  if (entries.length === 0) return note ?? <p className='text-sm text-muted'>{words.guestbookEmpty}</p>
   return (
-    <ul className={className ?? 'grid gap-4'} aria-live='polite'>
-      {entries.map((entry, index) => (
-        <li key={`${entry.at}-${index}`} className='rounded-md border border-border bg-surface p-4'>
-          <p className='text-foreground'>{entry.message}</p>
-          <p className='mt-2 text-sm text-muted'>{entry.name || words.guest}</p>
-        </li>
-      ))}
-    </ul>
+    <>
+      {note}
+      <ul className={className ?? 'grid gap-4'} aria-live='polite'>
+        {entries.map((entry, index) => (
+          <li key={`${entry.at}-${index}`} className='rounded-md border border-border bg-surface p-4'>
+            <p className='text-foreground'>{entry.message}</p>
+            <p className='mt-2 text-sm text-muted'>{entry.name || words.guest}</p>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 
