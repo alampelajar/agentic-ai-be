@@ -4,7 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"log"
-	"net/http"
+
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -43,24 +43,6 @@ func newAuditLog(c *gin.Context, action, entityType, entityID, entityName, messa
 		EntityName:  entityName,
 		Message:     message,
 	}
-}
-
-// AdminGetAuditLogs returns recent persisted audit events to admins only.
-// Audit logs are append-only from the application's API and survive target deletion.
-func AdminGetAuditLogs(c *gin.Context) {
-	logs := make([]models.AuditLog, 0)
-	if err := config.DB.Order("created_at DESC").Limit(500).Find(&logs).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"ok":    false,
-			"error": "Gagal mengambil audit logs.",
-		})
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"ok":   true,
-		"logs": logs,
-	})
 }
 
 // recordAudit stores an audit entry for an action that already happened. A failure to

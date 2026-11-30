@@ -137,17 +137,3 @@ func RankModels(candidates []RouteCandidate, need TaskNeed) []RouteChoice {
 	}
 	return ranked
 }
-
-// NeedFor decides what a message needs, from what it carries.
-func NeedFor(hasImages, workspaceOpen, hasDocuments bool, messageLength int) TaskNeed {
-	switch {
-	case hasImages:
-		return NeedVision
-	case workspaceOpen:
-		return NeedCoding
-	case hasDocuments || messageLength > 2000:
-		return NeedLong
-	default:
-		return NeedFast
-	}
-}

@@ -1,9 +1,6 @@
 package handlers
 
 import (
-	"strconv"
-	"strings"
-
 	"github.com/gin-gonic/gin"
 )
 
@@ -41,13 +38,4 @@ func getCurrentUserID(c *gin.Context) (uint, bool) {
 	}
 
 	return 0, false
-}
-
-// idParam reads a positive numeric ":id" from the URL.
-func idParam(c *gin.Context) (uint, bool) {
-	id, err := strconv.ParseUint(strings.TrimSpace(c.Param("id")), 10, 64)
-	if err != nil || id == 0 || id > uint64(^uint(0)) {
-		return 0, false
-	}
-	return uint(id), true
 }
