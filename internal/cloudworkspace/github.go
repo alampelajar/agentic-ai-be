@@ -8,42 +8,10 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"regexp"
-	"strings"
+
 	"syscall"
 	"time"
 )
-
-var githubName = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,100}$`)
-
-// ParseGitHubURL accepts only https://github.com/<owner>/<repo>, optionally with
-// ".git" or a trailing slash. Anything that could point somewhere else is
-// refused: other hosts, ports, credentials in the URL, IP addresses, queries.
-func ParseGitHubURL(raw string) (owner, repo string, err error) {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil {
-		return "", "", errors.New("invalid GitHub URL")
-	}
-	switch {
-	case u.Scheme != "https":
-		return "", "", errors.New("only https GitHub URLs are allowed")
-	case u.User != nil:
-		return "", "", errors.New("the URL must not contain a username or password")
-	case strings.ToLower(u.Hostname()) != "github.com" || u.Port() != "":
-		return "", "", errors.New("only https://github.com repositories are allowed")
-	case u.RawQuery != "" || u.Fragment != "":
-		return "", "", errors.New("the URL must not contain a query or fragment")
-	}
-	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
-	if len(parts) != 2 {
-		return "", "", errors.New("use the form https://github.com/owner/repository")
-	}
-	owner, repo = parts[0], strings.TrimSuffix(parts[1], ".git")
-	if !githubName.MatchString(owner) || !githubName.MatchString(repo) || owner == "." || owner == ".." || repo == "." || repo == ".." {
-		return "", "", errors.New("invalid GitHub owner or repository name")
-	}
-	return owner, repo, nil
-}
 
 // BlockedIP reports addresses a server-side download must never connect to:
 // loopback, private ranges, link-local (which includes cloud metadata at

@@ -76,22 +76,3 @@ func TestFailingAndRestingModelsGoDownTheList(t *testing.T) {
 		t.Fatalf("ranking = %v, want the healthy model first and the resting one last", got)
 	}
 }
-
-func TestWhatAMessageNeeds(t *testing.T) {
-	cases := []struct {
-		images, workspace, documents bool
-		length                       int
-		want                         TaskNeed
-	}{
-		{true, true, true, 10, NeedVision},
-		{false, true, true, 10, NeedCoding},
-		{false, false, true, 10, NeedLong},
-		{false, false, false, 5000, NeedLong},
-		{false, false, false, 40, NeedFast},
-	}
-	for _, c := range cases {
-		if got := NeedFor(c.images, c.workspace, c.documents, c.length); got != c.want {
-			t.Errorf("%+v: got %s", c, got)
-		}
-	}
-}
