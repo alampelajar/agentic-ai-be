@@ -8,8 +8,6 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
-
-	"agentic-ai-backend/internal/cloudworkspace"
 )
 
 func okServer(t *testing.T) *httptest.Server {
@@ -97,13 +95,29 @@ func TestRedirectToAnInternalAddressIsStopped(t *testing.T) {
 
 func TestBlockedIPCoversTheNonPublicRanges(t *testing.T) {
 	for _, blocked := range []string{"127.0.0.1", "10.1.2.3", "172.31.255.255", "192.168.0.1", "169.254.169.254", "100.64.0.1", "100.127.255.255", "198.18.0.1", "240.0.0.1", "0.0.0.0", "::1", "fe80::1", "fc00::1", "64:ff9b::1", "2002::1", "::ffff:127.0.0.1", "224.0.0.1"} {
-		if !cloudworkspace.BlockedIP(net.ParseIP(blocked)) {
+		if !BlockedIP(net.ParseIP(blocked)) {
 			t.Errorf("%s is not blocked", blocked)
 		}
 	}
 	for _, public := range []string{"8.8.8.8", "1.1.1.1", "104.16.1.1", "151.101.1.1", "2606:4700:4700::1111", "100.63.255.255", "100.128.0.1", "198.20.0.1"} {
-		if cloudworkspace.BlockedIP(net.ParseIP(public)) {
+		if BlockedIP(net.ParseIP(public)) {
 			t.Errorf("%s is wrongly blocked", public)
 		}
+	}
+}
+
+func TestBlockedIPCoversInternalAddresses(t *testing.T) {
+	for _, internal := range []string{"127.0.0.1", "::1", "10.0.0.5", "172.16.3.4", "192.168.1.1", "169.254.169.254", "169.254.1.1", "0.0.0.0", "100.100.100.200", "fe80::1", "fc00::1", "224.0.0.1"} {
+		if !BlockedIP(net.ParseIP(internal)) {
+			t.Errorf("%s should be blocked", internal)
+		}
+	}
+	for _, public := range []string{"140.82.112.4", "8.8.8.8", "2606:4700:4700::1111"} {
+		if BlockedIP(net.ParseIP(public)) {
+			t.Errorf("%s should be allowed", public)
+		}
+	}
+	if !BlockedIP(nil) {
+		t.Error("an unparsable address must be blocked")
 	}
 }

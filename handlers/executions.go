@@ -14,10 +14,3 @@ import (
 func executionEnabled() bool {
 	return strings.EqualFold(strings.TrimSpace(os.Getenv("CLOUD_EXECUTION_ENABLED")), "true")
 }
-
-type queueError struct {
-	status  int
-	message string
-}
-
-func (e *queueError) Error() string { return e.message }

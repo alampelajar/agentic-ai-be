@@ -1,13 +1,8 @@
 package cloudworkspace
 
 import (
-	"archive/zip"
-	"bytes"
-	"context"
-	"net"
-	"net/http"
-	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -25,23 +20,6 @@ func newWorkspace(t *testing.T) (storage *LocalDevelopmentStorage, filesDir, met
 	filesDir, _ = storage.FilesDir(7, ref)
 	metaDir, _ = storage.MetaDir(7, ref)
 	return storage, filesDir, metaDir
-}
-
-func makeZip(t *testing.T, entries map[string]string) []byte {
-	t.Helper()
-	var buffer bytes.Buffer
-	writer := zip.NewWriter(&buffer)
-	for name, content := range entries {
-		part, err := writer.Create(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, _ = part.Write([]byte(content))
-	}
-	if err := writer.Close(); err != nil {
-		t.Fatal(err)
-	}
-	return buffer.Bytes()
 }
 
 func TestCleanRelativeRefusesAnythingOutsideTheWorkspace(t *testing.T) {
@@ -92,7 +70,9 @@ func TestStorageKeepsUsersApart(t *testing.T) {
 	if _, err := storage.FilesDir(0, ref); err == nil {
 		t.Error("user 0 was accepted")
 	}
-	_, _ = WriteFile(mine, "a.txt", "12345", DefaultLimits(), 1<<20)
+	if err := os.WriteFile(filepath.Join(mine, "a.txt"), []byte("12345"), 0o640); err != nil {
+		t.Fatal(err)
+	}
 	if bytes, files, err := storage.Usage(1, ref); err != nil || bytes != 5 || files != 1 {
 		t.Errorf("usage = %d %d %v", bytes, files, err)
 	}
@@ -101,99 +81,5 @@ func TestStorageKeepsUsersApart(t *testing.T) {
 	}
 	if _, err := os.Stat(mine); err == nil {
 		t.Error("the workspace still exists after Delete")
-	}
-}
-
-func TestBlockedIPCoversInternalAddresses(t *testing.T) {
-	for _, internal := range []string{"127.0.0.1", "::1", "10.0.0.5", "172.16.3.4", "192.168.1.1", "169.254.169.254", "169.254.1.1", "0.0.0.0", "100.100.100.200", "fe80::1", "fc00::1", "224.0.0.1"} {
-		if !BlockedIP(net.ParseIP(internal)) {
-			t.Errorf("%s should be blocked", internal)
-		}
-	}
-	for _, public := range []string{"140.82.112.4", "8.8.8.8", "2606:4700:4700::1111"} {
-		if BlockedIP(net.ParseIP(public)) {
-			t.Errorf("%s should be allowed", public)
-		}
-	}
-	if !BlockedIP(nil) {
-		t.Error("an unparsable address must be blocked")
-	}
-}
-
-func TestDownloaderCannotReachInternalServers(t *testing.T) {
-	var reached bool
-	internal := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { reached = true }))
-	defer internal.Close()
-	downloader := NewGitHubDownloader() // the real client, with the connection guard
-	downloader.BaseURL = internal.URL   // 127.0.0.1
-	if _, err := downloader.Download(context.Background(), "a", "b", DefaultLimits()); err == nil {
-		t.Fatal("the downloader connected to a loopback server")
-	}
-	if reached {
-		t.Fatal("the internal server received a request")
-	}
-}
-
-func TestDownloaderLimitsAndErrors(t *testing.T) {
-	archive := makeZip(t, map[string]string{"repo-main/a.txt": "hello"})
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case strings.Contains(r.URL.Path, "/missing/"):
-			http.NotFound(w, r)
-		case strings.Contains(r.URL.Path, "/huge/"):
-			_, _ = w.Write(bytes.Repeat([]byte("x"), 5000))
-		case strings.Contains(r.URL.Path, "/redirect/"):
-			http.Redirect(w, r, "http://169.254.169.254/latest", http.StatusFound)
-		default:
-			_, _ = w.Write(archive)
-		}
-	}))
-	defer server.Close()
-	downloader := &GitHubDownloader{BaseURL: server.URL, Client: &http.Client{CheckRedirect: NewGitHubDownloader().Client.CheckRedirect}}
-
-	data, err := downloader.Download(context.Background(), "owner", "repo", DefaultLimits())
-	if err != nil || !bytes.Equal(data, archive) {
-		t.Fatalf("download = %d bytes, %v", len(data), err)
-	}
-	if _, err := downloader.Download(context.Background(), "missing", "repo", DefaultLimits()); err == nil || !strings.Contains(err.Error(), "not found") {
-		t.Errorf("404 = %v", err)
-	}
-	small := DefaultLimits()
-	small.MaxZipBytes = 1000
-	if _, err := downloader.Download(context.Background(), "huge", "repo", small); err == nil {
-		t.Error("an oversized download was accepted")
-	}
-	if _, err := downloader.Download(context.Background(), "redirect", "repo", DefaultLimits()); err == nil {
-		t.Error("a redirect to another host was followed")
-	}
-}
-
-func TestDownloaderExplainsAnEmptyRepository(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.URL.Path == "/repos/owner/empty/commits":
-			w.WriteHeader(http.StatusConflict) // GitHub: "Git Repository is empty."
-		case r.URL.Path == "/repos/owner/fresh/commits":
-			w.WriteHeader(http.StatusOK) // it has commits, but its archive is not ready yet
-		default:
-			http.NotFound(w, r) // the archive of an empty repository, and of one that does not exist
-		}
-	}))
-	defer server.Close()
-	downloader := &GitHubDownloader{BaseURL: server.URL, APIURL: server.URL, Client: &http.Client{}}
-
-	if _, err := downloader.Download(context.Background(), "owner", "empty", DefaultLimits()); err == nil || !strings.Contains(err.Error(), "empty") {
-		t.Errorf("an empty repository should say so, got %v", err)
-	}
-	if _, err := downloader.Download(context.Background(), "owner", "gone", DefaultLimits()); err == nil || !strings.Contains(err.Error(), "not found") {
-		t.Errorf("a missing repository should say not found, got %v", err)
-	}
-	if _, err := downloader.Download(context.Background(), "owner", "fresh", DefaultLimits()); err == nil || !strings.Contains(err.Error(), "try again") || strings.Contains(err.Error(), "not found") {
-		t.Errorf("a repository whose archive is not ready should ask to try again, got %v", err)
-	}
-	// If the lookup itself fails, the general message is still given.
-	downloader.APIURL = "http://127.0.0.1:1"
-	if _, err := downloader.Download(context.Background(), "owner", "empty", DefaultLimits()); err == nil || !strings.Contains(err.Error(), "not found") {
-		t.Errorf("a failed lookup should fall back to the general message, got %v", err)
 	}
 }

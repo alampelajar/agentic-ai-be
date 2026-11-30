@@ -222,7 +222,6 @@ func registerRoutes(router *gin.Engine) {
 		protected.POST("/sites/:id/publish", handlers.PublishSite)
 		protected.POST("/sites/:id/unpublish", handlers.UnpublishSite)
 
-
 	}
 
 	// ============================================================

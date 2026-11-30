@@ -308,17 +308,17 @@ func Login(c *gin.Context) {
 	setRefreshCookie(c, userRefresh, refreshToken, refreshCookieMaxAge)
 
 	c.JSON(http.StatusOK, gin.H{
-	"ok":           true,
-	"message":      "Login berhasil",
-	"access_token": accessToken,
-	"user": gin.H{
-		"id":     user.ID,
-		"name":   user.Name,
-		"email":  user.Email,
-		"avatar": user.Avatar,
-		"role":   user.Role,
-	},
-})
+		"ok":           true,
+		"message":      "Login berhasil",
+		"access_token": accessToken,
+		"user": gin.H{
+			"id":     user.ID,
+			"name":   user.Name,
+			"email":  user.Email,
+			"avatar": user.Avatar,
+			"role":   user.Role,
+		},
+	})
 }
 
 // ============================================================

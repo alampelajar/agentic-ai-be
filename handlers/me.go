@@ -45,7 +45,6 @@ func Me(c *gin.Context) {
 	})
 }
 
-
 type UpdateMeRequest struct {
 	Name   string `json:"name"`
 	Avatar string `json:"avatar"`
@@ -73,7 +72,7 @@ func UpdateMe(c *gin.Context) {
 	userID, exists := c.Get("user_id")
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{
-			"ok": false,
+			"ok":      false,
 			"message": "User tidak ditemukan",
 		})
 		return
@@ -82,7 +81,7 @@ func UpdateMe(c *gin.Context) {
 	var req UpdateMeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"ok": false,
+			"ok":      false,
 			"message": "Format JSON tidak valid",
 		})
 		return
@@ -91,7 +90,7 @@ func UpdateMe(c *gin.Context) {
 	req.Name = strings.TrimSpace(req.Name)
 	if length := len([]rune(req.Name)); length < 2 || length > 30 {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"ok": false,
+			"ok":      false,
 			"message": "Nama harus terdiri dari 2 sampai 30 karakter",
 		})
 		return
@@ -101,7 +100,7 @@ func UpdateMe(c *gin.Context) {
 	var user models.User
 	if err := config.DB.First(&user, userID).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{
-			"ok": false,
+			"ok":      false,
 			"message": "Pengguna tidak ditemukan",
 		})
 		return
@@ -111,7 +110,7 @@ func UpdateMe(c *gin.Context) {
 	// must be one of the server-side preset identifiers.
 	if req.Avatar != "" && req.Avatar != user.Avatar && !validProfileAvatar(req.Avatar) {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"ok": false,
+			"ok":      false,
 			"message": "Preset avatar tidak valid",
 		})
 		return
@@ -123,7 +122,7 @@ func UpdateMe(c *gin.Context) {
 	}
 	if err := config.DB.Model(&user).Updates(updates).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
-			"ok": false,
+			"ok":      false,
 			"message": "Gagal menyimpan profil",
 		})
 		return
@@ -135,14 +134,14 @@ func UpdateMe(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"ok": true,
+		"ok":      true,
 		"message": "Profil berhasil diperbarui",
 		"user": gin.H{
-			"id": user.ID,
-			"name": user.Name,
-			"email": user.Email,
+			"id":     user.ID,
+			"name":   user.Name,
+			"email":  user.Email,
 			"avatar": user.Avatar,
-			"role": user.Role,
+			"role":   user.Role,
 		},
 	})
 }

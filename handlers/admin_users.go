@@ -30,22 +30,22 @@ type AgentSummary struct {
 }
 
 type UserResponse struct {
-	ID        uint           `json:"id"`
-	Name      string         `json:"name"`
-	Email     string         `json:"email"`
-	Avatar    string         `json:"avatar"`
-	Role      string         `json:"role"`
-	IsPremium bool           `json:"is_premium"`
+	ID        uint   `json:"id"`
+	Name      string `json:"name"`
+	Email     string `json:"email"`
+	Avatar    string `json:"avatar"`
+	Role      string `json:"role"`
+	IsPremium bool   `json:"is_premium"`
 	// PremiumUntil is when the premium account ends (nil: no end); PremiumActive is false
 	// once that moment has passed.
-	PremiumUntil  *time.Time     `json:"premium_until"`
-	PremiumActive bool           `json:"premium_active"`
+	PremiumUntil  *time.Time `json:"premium_until"`
+	PremiumActive bool       `json:"premium_active"`
 	// Credits is the Website Builder balance; Unlimited is an owner's own account, which uses none.
 	Credits   int  `json:"credits"`
 	Unlimited bool `json:"unlimited"`
 	// PromoEligible is false when the new-account promo was not given (PromoNote says why).
-	PromoEligible bool   `json:"promo_eligible"`
-	PromoNote     string `json:"promo_note"`
+	PromoEligible bool           `json:"promo_eligible"`
+	PromoNote     string         `json:"promo_note"`
 	Agents        []AgentSummary `json:"agents"`
 	// DeletionRequestedAt is set while the account waits to be removed for good, at DeletesAt.
 	DeletionRequestedAt *time.Time `json:"deletion_requested_at"`
@@ -57,8 +57,8 @@ type UserResponse struct {
 	Status        string     `json:"status,omitempty"`
 	SuspendedAt   *time.Time `json:"suspended_at"`
 	SuspendReason string     `json:"suspend_reason"`
-	CreatedAt string         `json:"created_at"`
-	UpdatedAt string         `json:"updated_at"`
+	CreatedAt     string     `json:"created_at"`
+	UpdatedAt     string     `json:"updated_at"`
 }
 
 func getAgentsUsedByUser(userID uint) ([]AgentSummary, error) {
@@ -147,21 +147,21 @@ func AdminGetUsers(c *gin.Context) {
 			Status:              suspendedStatus(user),
 			SuspendedAt:         user.SuspendedAt,
 			SuspendReason:       user.SuspendReason,
-			ID:        user.ID,
-			Name:      user.Name,
-			Email:     user.Email,
-			Avatar:    user.Avatar,
-			Role:      user.Role,
-			IsPremium:     user.IsPremium,
-			PremiumUntil:  user.PremiumUntil,
-			PremiumActive: premiumActive(user, time.Now()),
-			Credits:       user.Credits,
-			Unlimited:     unlimitedEmail(user.Email),
-			PromoEligible: user.PromoEligible,
-			PromoNote:     user.PromoNote,
-			Agents:        agents,
-			CreatedAt: user.CreatedAt.Format("2006-01-02 15:04:05"),
-			UpdatedAt: user.UpdatedAt.Format("2006-01-02 15:04:05"),
+			ID:                  user.ID,
+			Name:                user.Name,
+			Email:               user.Email,
+			Avatar:              user.Avatar,
+			Role:                user.Role,
+			IsPremium:           user.IsPremium,
+			PremiumUntil:        user.PremiumUntil,
+			PremiumActive:       premiumActive(user, time.Now()),
+			Credits:             user.Credits,
+			Unlimited:           unlimitedEmail(user.Email),
+			PromoEligible:       user.PromoEligible,
+			PromoNote:           user.PromoNote,
+			Agents:              agents,
+			CreatedAt:           user.CreatedAt.Format("2006-01-02 15:04:05"),
+			UpdatedAt:           user.UpdatedAt.Format("2006-01-02 15:04:05"),
 		})
 	}
 
@@ -655,6 +655,7 @@ func AdminDeleteUser(c *gin.Context) {
 		"message": "User berhasil dihapus permanen",
 	})
 }
+
 var errCannotDemoteLastAdmin = errors.New("cannot demote the last admin account")
 
 // userChanges describes what an admin changed, for the audit log, or "" when nothing changed.

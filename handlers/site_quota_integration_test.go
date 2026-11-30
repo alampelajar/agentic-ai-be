@@ -50,7 +50,7 @@ func TestBuilderCredits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	UseCloudWorkspaceStorage(storage, cloudworkspace.DefaultLimits(), nil)
+	UseCloudWorkspaceStorage(storage, cloudworkspace.DefaultLimits())
 	t.Setenv("SITE_DATA_ROOT", t.TempDir())
 	t.Setenv(builderUnlimitedEnv, "")
 

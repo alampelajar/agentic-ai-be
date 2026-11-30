@@ -4,7 +4,6 @@ import (
 	"bytes"
 
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -28,13 +27,13 @@ type chatResponse struct {
 	Error   *providerError `json:"error,omitempty"`
 	Choices []struct {
 		Message struct {
-			Role             string             `json:"role"`
-			Content          json.RawMessage    `json:"content"`
-			ReasoningContent string             `json:"reasoning_content,omitempty"`
-			Reasoning        json.RawMessage    `json:"reasoning,omitempty"`
-			ReasoningDetails json.RawMessage    `json:"reasoning_details,omitempty"`
-			Refusal          json.RawMessage    `json:"refusal,omitempty"`
-			ToolCalls        []providerToolCall `json:"tool_calls,omitempty"`
+			Role             string            `json:"role"`
+			Content          json.RawMessage   `json:"content"`
+			ReasoningContent string            `json:"reasoning_content,omitempty"`
+			Reasoning        json.RawMessage   `json:"reasoning,omitempty"`
+			ReasoningDetails json.RawMessage   `json:"reasoning_details,omitempty"`
+			Refusal          json.RawMessage   `json:"refusal,omitempty"`
+			ToolCalls        []json.RawMessage `json:"tool_calls,omitempty"`
 		} `json:"message"`
 		Text         string `json:"text,omitempty"`
 		FinishReason string `json:"finish_reason,omitempty"`
@@ -42,14 +41,6 @@ type chatResponse struct {
 	Usage providerUsage `json:"usage,omitempty"`
 }
 
-type providerToolCall struct {
-	ID       string `json:"id,omitempty"`
-	Type     string `json:"type,omitempty"`
-	Function struct {
-		Name      string          `json:"name"`
-		Arguments json.RawMessage `json:"arguments"`
-	} `json:"function"`
-}
 type providerUsage struct {
 	PromptTokens     int `json:"prompt_tokens,omitempty"`
 	CompletionTokens int `json:"completion_tokens,omitempty"`
@@ -74,13 +65,11 @@ type providerError struct {
 }
 
 type chatRequest struct {
-	Model           string                   `json:"model"`
-	Messages        []chatMessage            `json:"messages"`
-	Tools           []providerToolDefinition `json:"tools,omitempty"`
-	ToolChoice      string                   `json:"tool_choice,omitempty"`
-	Temperature     float64                  `json:"temperature,omitempty"`
-	MaxTokens       int                      `json:"max_tokens,omitempty"`
-	ReasoningEffort string                   `json:"reasoning_effort,omitempty"`
+	Model           string        `json:"model"`
+	Messages        []chatMessage `json:"messages"`
+	Temperature     float64       `json:"temperature,omitempty"`
+	MaxTokens       int           `json:"max_tokens,omitempty"`
+	ReasoningEffort string        `json:"reasoning_effort,omitempty"`
 	// Stream asks the provider for the answer piece by piece (see chat_stream.go).
 	Stream bool `json:"stream,omitempty"`
 	// Timeout limits this one call (0: the default). Not sent to the provider.
@@ -91,15 +80,6 @@ type chatRequest struct {
 
 // providerCallTimeout is how long one call to a provider may take when nothing shorter is set.
 const providerCallTimeout = 5 * time.Minute
-
-type providerToolDefinition struct {
-	Type     string `json:"type"`
-	Function struct {
-		Name        string         `json:"name"`
-		Description string         `json:"description"`
-		Parameters  map[string]any `json:"parameters"`
-	} `json:"function"`
-}
 
 type chatMessage struct {
 	Role    string      `json:"role"`
@@ -326,14 +306,6 @@ func callAIProvider(
 		return "", fmt.Errorf("provider response tidak memiliki choices (id=%s model=%s body=%s)", aiResponse.ID, aiResponse.Model, sanitizeProviderBody(responseBody))
 	}
 	choice := aiResponse.Choices[0]
-	if len(choice.Message.ToolCalls) > 0 {
-		marker, err := normalizeNativeToolCall(choice.Message.ToolCalls[0])
-		var invalid *invalidToolCallError
-		if errors.As(err, &invalid) {
-			invalid.Truncated = choice.FinishReason == "length"
-		}
-		return marker, err
-	}
 
 	// ------------------------------------------------------------
 	// ANSWER
@@ -359,31 +331,6 @@ func callAIProvider(
 	}
 
 	return answer, nil
-}
-
-func normalizeNativeToolCall(call providerToolCall) (string, error) {
-	name := services.CanonicalToolName(call.Function.Name)
-	if call.Type != "" && call.Type != "function" {
-		return "", fmt.Errorf("provider tool call type tidak didukung")
-	}
-	var args map[string]any
-	if len(call.Function.Arguments) == 0 {
-		return "", &invalidToolCallError{Tool: name, Arguments: true}
-	}
-	if json.Unmarshal(call.Function.Arguments, &args) != nil {
-		var encoded string
-		if json.Unmarshal(call.Function.Arguments, &encoded) != nil || json.Unmarshal([]byte(encoded), &args) != nil {
-			return "", &invalidToolCallError{Tool: name, Arguments: true}
-		}
-	}
-	if err := services.ValidateToolRequest(name, args); err != nil {
-		return "", &invalidToolCallError{Tool: name, Err: err}
-	}
-	payload, _ := json.Marshal(map[string]any{"action": name, "arguments": args})
-	if name == "list-files" || name == "read-file" {
-		return "<LOCAL_AGENT_TOOL>" + string(payload) + "</LOCAL_AGENT_TOOL>", nil
-	}
-	return "<AGENT_TOOL>" + string(payload) + "</AGENT_TOOL>", nil
 }
 
 func hasRawValue(raw json.RawMessage) bool {

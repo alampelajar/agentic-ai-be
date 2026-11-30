@@ -203,12 +203,12 @@ func (BuilderModels) Complete(ctx context.Context, userID uint, need sitebuilder
 		started := time.Now()
 		var usage providerUsage
 		attempt.usage = &usage
-		answer, callErr := callAIProviderWithRepair(key, model.Provider.BaseURL, attempt)
+		answer, callErr := callAIProviderWithRetry(key, model.Provider.BaseURL, attempt)
 		for try := 1; try < builderRateLimitTries && callErr != nil; try++ {
 			if smaller := smallerAnswer(callErr, attempt.MaxTokens); smaller > 0 {
 				log.Printf("[BUILDER] %s: request over its token limit; asking again with an answer limit of %d", model.Name, smaller)
 				attempt.MaxTokens = smaller
-				answer, callErr = callAIProviderWithRepair(key, model.Provider.BaseURL, attempt)
+				answer, callErr = callAIProviderWithRetry(key, model.Provider.BaseURL, attempt)
 				continue
 			}
 			wait := rateLimitWait(callErr)
@@ -221,7 +221,7 @@ func (BuilderModels) Complete(ctx context.Context, userID uint, need sitebuilder
 				return "", "", ctx.Err()
 			case <-time.After(wait):
 			}
-			answer, callErr = callAIProviderWithRepair(key, model.Provider.BaseURL, attempt)
+			answer, callErr = callAIProviderWithRetry(key, model.Provider.BaseURL, attempt)
 		}
 		entry := models.AIModelCallLog{UserID: userID, AIModelID: model.ID, IsSystem: model.IsSystem, Attempt: index + 1, Status: "ok", LatencyMS: time.Since(started).Milliseconds(), Tokens: usage.total()}
 		if callErr == nil && strings.TrimSpace(answer) == "" {

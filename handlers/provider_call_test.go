@@ -6,7 +6,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-
 )
 
 func TestDecodeProviderContent(t *testing.T) {
@@ -67,31 +66,6 @@ func TestProviderResponseWithoutChoicesIsDiagnostic(t *testing.T) {
 	}
 }
 
-func TestNormalizeNativeToolCall(t *testing.T) {
-	call := providerToolCall{Type: "function"}
-	call.Function.Name = "desktop.windows"
-	call.Function.Arguments = json.RawMessage(`{}`)
-	got, err := normalizeNativeToolCall(call)
-	if err != nil || !strings.Contains(got, `<AGENT_TOOL>`) || !strings.Contains(got, `desktop.windows`) {
-		t.Fatalf("native tool normalization failed: %q %v", got, err)
-	}
-}
-
-func TestNormalizeNativeToolCallRejectsUnknownAndInvalid(t *testing.T) {
-	unknown := providerToolCall{Type: "function"}
-	unknown.Function.Name = "desktop.unknown"
-	unknown.Function.Arguments = json.RawMessage(`{}`)
-	if _, err := normalizeNativeToolCall(unknown); err == nil {
-		t.Fatal("unknown tool must be rejected")
-	}
-	invalid := providerToolCall{Type: "function"}
-	invalid.Function.Name = "desktop.type"
-	invalid.Function.Arguments = json.RawMessage(`{"unexpected":true}`)
-	if _, err := normalizeNativeToolCall(invalid); err == nil {
-		t.Fatal("invalid schema must be rejected")
-	}
-}
-
 func TestResponseMetadataDetectsReasoningAndRefusalWithoutExposingContent(t *testing.T) {
 	var response chatResponse
 	if err := json.Unmarshal([]byte(`{"model":"cohere/north-mini-code","usage":{"completion_tokens":12},"choices":[{"finish_reason":"stop","message":{"content":null,"reasoning_details":[{"text":"private"}],"refusal":"blocked"}}]}`), &response); err != nil {
@@ -102,14 +76,3 @@ func TestResponseMetadataDetectsReasoningAndRefusalWithoutExposingContent(t *tes
 		t.Fatalf("metadata not retained: %#v", response)
 	}
 }
-
-func TestNormalizeNativeToolCallMapsProviderNameToCanonical(t *testing.T) {
-	call := providerToolCall{Type: "function"}
-	call.Function.Name = "desktop_status"
-	call.Function.Arguments = json.RawMessage(`{}`)
-	got, err := normalizeNativeToolCall(call)
-	if err != nil || !strings.Contains(got, `"action":"desktop.status"`) {
-		t.Fatalf("provider name not mapped to canonical: %q %v", got, err)
-	}
-}
-

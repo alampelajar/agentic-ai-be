@@ -1,128 +1,130 @@
-# Agentic AI — Backend
+# THIS MY WEBSITE — Backend
 
-REST API untuk platform Agentic AI. Backend dibuat menggunakan Go, Gin, GORM, dan PostgreSQL serta menyediakan autentikasi, pengelolaan Agent/Model AI, chat, dan task.
+Backend untuk aplikasi **membuat website dengan AI**. Seseorang menuliskan website yang ia
+inginkan; backend meminta model AI menulis website itu, memeriksa dan membangunnya di
+sandbox, menjalankan pratinjaunya, lalu menerbitkannya ke alamat publik.
+
+| Repositori | Isi |
+| --- | --- |
+| `agentic-ai-fe` | Aplikasi pengguna (React) |
+| `agentic-ai-be` (ini) | API, pekerja AI, pemeriksa build, penjalan website |
+| `admin-agentic-ai` | Konsol admin |
+
+Rencana dan semua keputusan produk ada di `WEBSITE-BUILDER.md` di repositori frontend.
+Aturan keamanan ada di [`SECURITY.md`](SECURITY.md) dan
+[`docs/phase7-public-readiness.md`](docs/phase7-public-readiness.md).
 
 ## Teknologi
 
-- Go (versi sesuai `go.mod`)
-- Gin untuk HTTP API
-- PostgreSQL sebagai database
-- GORM untuk akses database dan migrasi skema
-- JWT dan refresh token untuk autentikasi
-- Google OAuth untuk login Google
-- Resend untuk email pengaturan ulang kata sandi
+- Go (versi di `go.mod`), Gin untuk HTTP, GORM dengan PostgreSQL
+- JWT dan refresh token untuk sesi; masuk dengan Google
+- Resend untuk e-mail (kode, lupa sandi, pemberitahuan)
+- Docker untuk sandbox build dan untuk menjalankan website yang dibuat
+- Website yang dibuat: React, Vite, Tailwind, Node dengan Hono, SQLite (`internal/sitebuilder/template`)
 
-## Fitur utama
+## Program
 
-- Registrasi, login, refresh token, dan logout
-- Login Google
-- Profil pengguna, ubah kata sandi, dan penghapusan akun
-- Request, verifikasi OTP, dan reset kata sandi
-- Daftar Agent dan pengelolaan task beserta pesan task
-- Endpoint chat dan generator landing page
-- Pengelolaan AI provider dan model, termasuk model sistem/admin
-- Skills System foundation: CRUD skill, validasi manifest, import ZIP, dan import GitHub publik
-- Endpoint kesehatan layanan di `GET /api/health`
+Satu repositori, beberapa program. Hanya pekerja eksekusi dan penjalan website yang
+menyalakan container; API tidak pernah menjalankan kode website.
 
-Skills API yang terlindungi autentikasi tersedia pada `/api/skills`, termasuk `POST /import/zip`,
-`POST /import/github`, dan `POST /:id/validate`. Paket skill hanya divalidasi dan disimpan sebagai
-metadata/instruksi; file yang diimpor tidak dieksekusi.
-
-## Persyaratan
-
-- Go versi yang tercantum di `go.mod`
-- PostgreSQL yang dapat diakses dari komputer tempat backend berjalan
-- API key provider AI untuk menjalankan fitur AI
-- Kredensial tambahan jika ingin memakai Google Sign-In atau email reset kata sandi
-
-## Instalasi lokal
-
-1. Clone repo:
-
-   ```bash
-   git clone https://github.com/alampelajar/agentic-ai-be.git
-   cd agentic-ai-be
-   ```
-
-2. Buat file konfigurasi lokal:
-
-   **Windows PowerShell**
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-
-   **macOS/Linux**
-   ```bash
-   cp .env.example .env
-   ```
-
-3. Buat database PostgreSQL bernama `agentic_ai` (atau gunakan nama lain sesuai konfigurasi), kemudian edit `.env`:
-
-   ```env
-   DB_HOST=127.0.0.1
-   DB_PORT=5432
-   DB_USER=postgres
-   DB_PASSWORD=your_database_password
-   DB_NAME=agentic_ai
-
-   PORT=8081
-   GOOGLE_CLIENT_ID=
-
-   AI_ENCRYPTION_KEY=your_64_character_encryption_key
-
-   NARAROUTER_API_KEY=your_api_key
-   NARAROUTER_MODEL=agnes-2.5-flash
-
-   RESEND_API_KEY=
-   RESEND_FROM_EMAIL=
-   PASSWORD_RESET_PEPPER=replace_with_a_random_secret_at_least_32_chars
-   ```
-
-   Sesuaikan seluruh nilai dengan lingkungan lokal. Buat `AI_ENCRYPTION_KEY` menggunakan secret acak 64 karakter heksadesimal dan simpan dengan aman. Gunakan `PASSWORD_RESET_PEPPER` yang acak dan rahasia. Nilai pengirim Resend harus berasal dari domain/alamat pengirim yang sudah diverifikasi jika pengiriman email diaktifkan.
-
-4. Unduh dependency dan jalankan:
-
-   ```bash
-   go mod download
-   go run .
-   ```
-
-   Saat startup, backend akan mencoba menghubungkan PostgreSQL, menerapkan migrasi skema melalui GORM, dan menyiapkan data awal Agent/provider/model.
-
-5. Periksa status API:
-
-   Buka `http://localhost:8081/api/health` (atau port yang Anda isi pada `PORT`). Jika layanan aktif, endpoint akan mengembalikan respons JSON dengan status `ok`.
-
-## Konfigurasi lingkungan
-
-| Variabel | Kegunaan |
+| Program | Tugas |
 | --- | --- |
-| `DB_HOST`, `DB_PORT` | Host dan port PostgreSQL |
-| `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Kredensial dan nama database |
-| `PORT` | Port HTTP backend; default `8081`, sama dengan default frontend. Jika memakai port lain (misalnya `8080`), samakan `VITE_API_BASE_URL` di `.env` frontend |
-| `GOOGLE_CLIENT_ID` | Client ID Google OAuth |
-| `AI_ENCRYPTION_KEY` | Kunci untuk mengenkripsi kredensial provider AI |
-| `NARAROUTER_API_KEY` | API key provider AI NaraRouter |
-| `NARAROUTER_MODEL` | ID model yang digunakan untuk provider tersebut |
-| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Pengaturan email untuk reset kata sandi |
-| `PASSWORD_RESET_PEPPER` | Secret tambahan untuk alur reset kata sandi |
+| `go run .` | API server (port `PORT`, bawaan 8081) |
+| `cmd/agent-worker` | Mengerjakan pembuatan dan perubahan website dengan model AI |
+| `cmd/execution-worker` | Memeriksa dan membangun website di sandbox Docker |
+| `cmd/site-runner` | Menjalankan pratinjau dan website yang terbit, dengan gateway di port 8090 |
+| `cmd/builder-samples` | Membuat contoh website untuk setiap tampilan (sekali saja) |
+| `cmd/registry-proxy` | Satu-satunya jalan keluar internet untuk job instalasi paket |
+| `cmd/workspace-janitor` | Melaporkan, dan bila diminta menghapus, workspace yang lama tidak dipakai |
 
-Jangan commit file `.env` atau mengirim API key, password database, JWT secret, dan encryption key ke repository atau issue publik.
+## Susunan folder
 
-## Development dan pengujian
-
-Jalankan pemeriksaan kode:
-
-```bash
-go test ./...
-go build ./...
+```
+main.go                 Startup: konfigurasi, middleware, server
+routes.go               Semua route API dan batas lajunya
+routes_admin_features.go Daftar agent untuk admin (/api/admin/agent-catalog)
+cmd/                    Program lain (lihat tabel di atas)
+config/                 Koneksi dan migrasi database, cek konfigurasi produksi
+middleware/             Cek login (JWT) dan peran admin
+handlers/               Handler HTTP, satu file per bagian; awalan nama menunjukkan bagiannya:
+                          auth*, google, email_otp, password_reset, me, delete_me  akun dan sesi
+                          sites*, site_*                                          pembuat website
+                          credits, topups, promo                                  kredit dan top-up
+                          admin_*                                                 konsol admin
+                          provider_*, model_*, combo                              memanggil model AI
+                          feedback, notifications, maintenance, audit_logs        lain-lain
+                          request.go                                              bantuan bersama (id pengguna, :id)
+internal/
+  sitebuilder/          Inti pembuat website: brief, tampilan, prompt, cek teks, template website
+  siterunner/           Menyalakan dan mematikan container website, gateway
+  cloudexec/            Antrean job dan sandbox Docker untuk build
+  cloudworkspace/       Penyimpanan file website (workspace) dan cek path aman
+  jobspec/              Jenis job yang boleh dijalankan
+  httpguard/            CORS, header keamanan, batas laju, batas ukuran body, log
+  safehttp/             Klien HTTP yang menolak alamat internal
+  emailpolicy/          Aturan alamat e-mail untuk akun baru
+  registryproxy/        Proxy registry paket
+  cloudjanitor/         Pembersih workspace lama
+  testdb/               Bantuan database untuk pengujian
+models/                 Tabel database (GORM). Model fitur yang sudah dihapus tetap ada
+                        agar tabel dan datanya tidak hilang
+services/               Layanan bersama: e-mail, pemilihan model, kesehatan model, kebijakan sandi
+utils/                  JWT dan enkripsi kunci provider
+deploy/                 Docker, Caddy, compose staging, backup, image website (site-image)
+docs/                   Dokumen arsitektur dan operasional
 ```
 
-Jalankan backend dan frontend pada origin lokal yang diizinkan oleh konfigurasi CORS backend. Jika frontend menggunakan port berbeda, sesuaikan kebijakan CORS agar origin tersebut diizinkan.
+Berkas uji (`*_test.go`) berada di sebelah kode yang diuji. Uji yang memakai database
+diberi akhiran `_integration_test.go` dan dilewati bila `SKILLS_TEST_DATABASE_URL` kosong.
 
-## Catatan keamanan
+## Menjalankan di komputer sendiri
 
-- Gunakan secret yang berbeda untuk development dan production.
-- Batasi akses ke database dan jangan gunakan kredensial default pada deployment publik.
-- Atur HTTPS, CORS, dan pengelolaan secret yang sesuai sebelum deployment ke production.
-- Jangan menggunakan alamat pengirim email yang belum diverifikasi untuk mengirim email ke pengguna umum.
+Butuh Go, PostgreSQL, dan Docker Desktop (untuk membuat website).
+
+```bash
+cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
+# isi .env: database, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, AI_ENCRYPTION_KEY, dll.
+go run .                    # API, cek http://localhost:8081/api/health
+```
+
+Untuk membuat website, jalankan juga (masing-masing di terminal sendiri):
+
+```bash
+docker build -t agentic-site-node:1 deploy/site-image      # sekali, dan setelah site-image berubah
+CLOUD_EXECUTION_ENABLED=true go run ./cmd/execution-worker
+go run ./cmd/agent-worker
+go run ./cmd/site-runner
+```
+
+API juga perlu `CLOUD_EXECUTION_ENABLED=true`. Penjelasan setiap pengaturan ada di
+`.env.example`. Langkah lengkap, termasuk domain asli, ada di `WEBSITE-BUILDER.md`
+bagian 16 dan [`docs/website-builder-real-domain.md`](docs/website-builder-real-domain.md).
+
+## Pengujian
+
+```bash
+go build ./...
+go vet ./...
+go test ./...
+```
+
+Uji database butuh PostgreSQL kosong khusus pengujian, misalnya:
+
+```bash
+SKILLS_TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/agentic_ai_test?sslmode=disable go test ./...
+```
+
+CI (`.github/workflows/go-ci.yml`) menjalankan semuanya dengan database seperti itu.
+
+## Dokumen
+
+| Dokumen | Isi |
+| --- | --- |
+| `docs/phase6-cloud-workspace.md` | Rancangan workspace dan sandbox build (catatan sejarah di atasnya) |
+| `docs/phase7-public-readiness.md` | Syarat sebelum aplikasi dibuka untuk umum |
+| `docs/website-builder-real-domain.md` | Menyajikan website di domain asli lewat Cloudflare Tunnel |
+| `docs/backup-restore.md` | Cadangan dan pemulihan database |
+| `docs/incident-response.md` | Langkah saat ada insiden keamanan |
+| `docs/forgot-password-resend.md` | Lupa sandi dengan Resend |
+
+Jangan commit `.env`, kunci API, sandi database, atau secret JWT.

@@ -24,7 +24,7 @@ import (
 	"sync"
 	"time"
 
-	"agentic-ai-backend/internal/cloudworkspace"
+	"agentic-ai-backend/internal/safehttp"
 )
 
 // DefaultAllowedHosts are the registries the three approved toolchains use.
@@ -75,7 +75,7 @@ func New(hosts []string) *Proxy {
 		Dial: func(ctx context.Context, address string) (net.Conn, error) {
 			return (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, "tcp", address)
 		},
-		Blocked:     cloudworkspace.BlockedIP,
+		Blocked:     safehttp.BlockedIP,
 		Logf:        func(string, ...any) {},
 		MaxTunnels:  32,
 		IdleTimeout: 60 * time.Second,
