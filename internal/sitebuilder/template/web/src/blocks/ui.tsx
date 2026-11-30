@@ -112,9 +112,16 @@ export function buttonClass(kind: 'primary' | 'secondary', tone: Tone = 'plain')
   return cx('lift inline-flex min-h-12 items-center justify-center gap-2 px-6 py-3 text-base font-semibold transition-colors', shape, fill, look.caps && 'uppercase tracking-wide')
 }
 
+/** A "message" that is only a phone number: a model sometimes passes the number here. */
+const onlyANumber = /^[\s+()\-.0-9]{6,}$/
+
 /** Where an action goes, or '' when it cannot go anywhere (no WhatsApp number). */
 export function actionHref(action: Action): string {
-  if (action.whatsapp !== undefined) return whatsappLink(action.whatsapp)
+  if (action.whatsapp !== undefined) {
+    // The number always comes from site.contact; a number given as the message is dropped.
+    const message = onlyANumber.test(action.whatsapp) ? '' : action.whatsapp
+    return whatsappLink(message)
+  }
   return action.to ?? action.href ?? ''
 }
 
